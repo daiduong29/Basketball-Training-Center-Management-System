@@ -2,6 +2,11 @@ import os
 import json
 from datetime import datetime, date
 import copy
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from threading import RLock
+from uuid import uuid4
+from werkzeug.security import check_password_hash, generate_password_hash
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), 'data')
 DATA_FILE = os.path.join(DATA_DIR, 'database.json')
@@ -13,7 +18,7 @@ def get_initial_seed_data():
             {
                 "id": "U001",
                 "username": "admin",
-                "password": "admin123",
+                "password_hash": generate_password_hash("admin123"),
                 "role": "admin",
                 "full_name": "Quản Trị Viên Zone",
                 "email": "admin@zonesport.vn",
@@ -25,7 +30,7 @@ def get_initial_seed_data():
             {
                 "id": "U002",
                 "username": "coach_nam",
-                "password": "coach123",
+                "password_hash": generate_password_hash("coach123"),
                 "role": "coach",
                 "full_name": "Nguyễn Thành Nam",
                 "email": "nam.nguyen@zonesport.vn",
@@ -37,7 +42,7 @@ def get_initial_seed_data():
             {
                 "id": "U003",
                 "username": "coach_hoang",
-                "password": "coach123",
+                "password_hash": generate_password_hash("coach123"),
                 "role": "coach",
                 "full_name": "Trần Minh Hoàng",
                 "email": "hoang.tran@zonesport.vn",
@@ -49,7 +54,7 @@ def get_initial_seed_data():
             {
                 "id": "U004",
                 "username": "coach_duy",
-                "password": "coach123",
+                "password_hash": generate_password_hash("coach123"),
                 "role": "coach",
                 "full_name": "Lê Quốc Duy",
                 "email": "duy.le@zonesport.vn",
@@ -484,28 +489,46 @@ def get_initial_seed_data():
     }
 
 class DataManager:
-    def __init__(self):
-        self._load_data()
+    def __init__(self, data_file=DATA_FILE):
+        self.data_file = Path(data_file)
+        self.lock = RLock()
+        self._data = None
+
+    @property
+    def data(self):
+        if self._data is None:
+            self._load_data()
+        return self._data
 
     def _load_data(self):
-        os.makedirs(DATA_DIR, exist_ok=True)
-        if not os.path.exists(DATA_FILE):
-            self.data = get_initial_seed_data()
+        try:
+            with self.data_file.open(encoding="utf-8") as file:
+                self._data = json.load(file)
+        except FileNotFoundError:
+            self._data = get_initial_seed_data()
             self._save_data()
-        else:
-            try:
-                with open(DATA_FILE, 'r', encoding='utf-8') as f:
-                    self.data = json.load(f)
-            except Exception:
-                self.data = get_initial_seed_data()
-                self._save_data()
 
     def _save_data(self):
-        with open(DATA_FILE, 'w', encoding='utf-8') as f:
-            json.dump(self.data, f, ensure_ascii=False, indent=2)
+        temporary_path = None
+        try:
+            self.data_file.parent.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.data_file.parent, delete=False) as file:
+                temporary_path = Path(file.name)
+                json.dump(self._data, file, ensure_ascii=False, indent=2)
+                file.flush()
+                os.fsync(file.fileno())
+            temporary_path.replace(self.data_file)
+        except OSError:
+            self._data = None
+            if self.data_file.exists():
+                self._load_data()
+            raise
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
     def reset_to_seed(self):
-        self.data = get_initial_seed_data()
+        self._data = get_initial_seed_data()
         self._save_data()
 
     # --- USER & AUTH ---
@@ -521,6 +544,26 @@ class DataManager:
                 return u
         return None
 
+    @staticmethod
+    def password_matches(user, password):
+        if "password_hash" in user:
+            return check_password_hash(user["password_hash"], password)
+        return user.get("password") == password
+
+    def authenticate(self, username, password):
+        user = self.get_user_by_username(username)
+        if user is None or not self.password_matches(user, password):
+            return None
+        needs_save = "password" in user or "session_id" not in user
+        if "password" in user:
+            user["password_hash"] = generate_password_hash(password)
+            del user["password"]
+        if "session_id" not in user:
+            user["session_id"] = uuid4().hex
+        if needs_save:
+            self._save_data()
+        return user
+
     def update_user_profile(self, user_id, full_name, email, phone, bio=None):
         for u in self.data.get("users", []):
             if u["id"] == user_id:
@@ -531,12 +574,12 @@ class DataManager:
                     u["bio"] = bio
                 # If this user is also a coach, sync coach info
                 if u.get("coach_id"):
-                    coach = self.get_coach_by_id(u["coach_id"])
+                    coach = next((c for c in self.data["coaches"] if c["id"] == u["coach_id"]), None)
                     if coach:
                         coach["name"] = full_name
                         coach["email"] = email
                         coach["phone"] = phone
-                        if bio:
+                        if bio is not None:
                             coach["bio"] = bio
                 self._save_data()
                 return True
@@ -545,8 +588,10 @@ class DataManager:
     def change_user_password(self, user_id, old_pwd, new_pwd):
         for u in self.data.get("users", []):
             if u["id"] == user_id:
-                if u["password"] == old_pwd:
-                    u["password"] = new_pwd
+                if self.password_matches(u, old_pwd):
+                    u["password_hash"] = generate_password_hash(new_pwd)
+                    u.pop("password", None)
+                    u["session_id"] = uuid4().hex
                     self._save_data()
                     return True, "Password changed successfully!"
                 else:
@@ -617,7 +662,7 @@ class DataManager:
                 res["classes"] = classes_info
 
                 # Get payments
-                payments = [p for p in self.data.get("payments", []) if p["student_id"] == student_id]
+                payments = [dict(p) for p in self.data.get("payments", []) if p["student_id"] == student_id]
                 for p in payments:
                     c = self._get_raw_class(p["class_id"])
                     p["class_name"] = c["name"] if c else "Không rõ lớp"
@@ -699,7 +744,7 @@ class DataManager:
             if c["id"] == coach_id:
                 res = copy.deepcopy(c)
                 # Find classes taught
-                classes = [cl for cl in self.data.get("classes", []) if cl["coach_id"] == coach_id]
+                classes = [dict(cl) for cl in self.data.get("classes", []) if cl["coach_id"] == coach_id]
                 for cl in classes:
                     enrolled = [e for e in self.data.get("enrollments", []) if e["class_id"] == cl["id"] and e.get("status") != "Đã hủy"]
                     cl["current_students"] = len(enrolled)
@@ -720,6 +765,9 @@ class DataManager:
 
     def add_coach(self, name, phone, email, experience="", specialty="", bio="", create_user_account=True, username=None, password=None):
         coach_id = self.generate_coach_id()
+        u_name = username.strip() if username else f"coach_{coach_id.lower()}"
+        if create_user_account and self.get_user_by_username(u_name):
+            raise ValueError("This username is already taken.")
         new_coach = {
             "id": coach_id,
             "name": name.strip(),
@@ -733,13 +781,11 @@ class DataManager:
         self.data["coaches"].append(new_coach)
 
         if create_user_account:
-            u_name = username.strip() if username else f"coach_{coach_id.lower()}"
             pwd = password.strip() if password else "coach123"
-            u_id = f"U{len(self.data.get('users', [])) + 1:03d}"
             new_user = {
-                "id": u_id,
+                "id": uuid4().hex,
                 "username": u_name,
-                "password": pwd,
+                "password_hash": generate_password_hash(pwd),
                 "role": "coach",
                 "full_name": name.strip(),
                 "email": email.strip(),
@@ -949,12 +995,12 @@ class DataManager:
         if auto_create_payment:
             existing_pay = next((p for p in self.data.get("payments", []) if p["student_id"] == student_id and p["class_id"] == class_id), None)
             if not existing_pay:
-                self.record_payment(
+                self._add_payment(
                     student_id=student_id,
                     class_id=class_id,
                     amount=target_class["tuition_fee"],
                     paid_amount=0,
-                    status="Chưa thanh toán",
+                    status=self.payment_status(target_class["tuition_fee"], 0),
                     payment_date=None,
                     payment_method=None,
                     note="Generated automatically upon class enrollment"
@@ -1009,7 +1055,7 @@ class DataManager:
                 pass
         return f"HP{max_num + 1:03d}"
 
-    def record_payment(self, student_id, class_id, amount, paid_amount, status, payment_date=None, payment_method="Tiền mặt", note=""):
+    def _add_payment(self, student_id, class_id, amount, paid_amount, status, payment_date=None, payment_method="Tiền mặt", note=""):
         payment_id = self.generate_payment_id()
         if not payment_date and paid_amount > 0:
             payment_date = datetime.now().strftime("%Y-%m-%d")
@@ -1026,21 +1072,48 @@ class DataManager:
             "note": note.strip()
         }
         self.data["payments"].append(new_pay)
+        return new_pay
+
+    @staticmethod
+    def payment_status(amount, paid_amount):
+        if amount < 0 or not 0 <= paid_amount <= amount:
+            raise ValueError("The paid amount must be between zero and the invoice total.")
+        return "Đã thanh toán" if paid_amount == amount else "Chưa thanh toán"
+
+    def record_payment(self, student_id, class_id, amount, paid_amount, status, payment_date=None, payment_method="Tiền mặt", note=""):
+        if not self._get_raw_student(student_id) or not self._get_raw_class(class_id):
+            raise ValueError("Please select an existing student and class.")
+        if any(p["student_id"] == student_id and p["class_id"] == class_id for p in self.data["payments"]):
+            raise ValueError("An invoice already exists for this student and class. Update it from the Payments page.")
+        try:
+            amount, paid_amount = int(amount), int(paid_amount)
+        except (ValueError, TypeError):
+            raise ValueError("Enter valid whole-number payment amounts.") from None
+        status = self.payment_status(amount, paid_amount)
+        new_pay = self._add_payment(student_id, class_id, amount, paid_amount, status,
+                                    payment_date if paid_amount else None,
+                                    payment_method if paid_amount else None, note)
         self._save_data()
         return new_pay
 
     def update_payment(self, payment_id, paid_amount, status, payment_method, payment_date=None, note=""):
         for p in self.data.get("payments", []):
             if p["id"] == payment_id:
-                p["paid_amount"] = int(paid_amount)
+                try:
+                    paid_amount = int(paid_amount)
+                except (ValueError, TypeError):
+                    raise ValueError("Enter a valid whole-number paid amount.") from None
+                status = self.payment_status(p["amount"], paid_amount)
+                p["paid_amount"] = paid_amount
                 p["status"] = status
-                p["payment_method"] = payment_method
-                if payment_date:
+                p["payment_method"] = payment_method if paid_amount else None
+                if not paid_amount:
+                    p["payment_date"] = None
+                elif payment_date:
                     p["payment_date"] = payment_date
-                elif not p.get("payment_date") and int(paid_amount) > 0:
+                elif not p.get("payment_date"):
                     p["payment_date"] = datetime.now().strftime("%Y-%m-%d")
-                if note:
-                    p["note"] = note.strip()
+                p["note"] = note.strip()
                 self._save_data()
                 return True
         return False
@@ -1078,7 +1151,7 @@ class DataManager:
             if not (a["class_id"] == class_id and a["date"] == date_str)
         ]
 
-        count = len(self.data["attendances"])
+        count = max((int(a["id"][2:]) for a in self.data["attendances"]), default=0)
         for item in attendance_list:
             count += 1
             self.data["attendances"].append({
@@ -1096,7 +1169,7 @@ class DataManager:
         if class_id:
             attendances = [a for a in attendances if a["class_id"] == class_id]
         if not attendances:
-            return 92.5 # baseline default demo rate if none yet
+            return 0.0
         present = sum(1 for a in attendances if a.get("status") in ["Có mặt", "Present"])
         return round((present / len(attendances)) * 100, 1)
 
@@ -1162,4 +1235,4 @@ class DataManager:
             })
         return months_data
 
-db = DataManager()
+db = DataManager(os.environ.get("ZONE_DATA_FILE", DATA_FILE))

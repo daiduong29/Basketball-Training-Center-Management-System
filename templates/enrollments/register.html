@@ -13,6 +13,7 @@
       </div>
       <div class="zone-card-body">
         <form method="POST" action="{{ url_for('enrollment_register') }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <!-- Select Student -->
           <div class="mb-4">
             <label class="form-label text-white" for="student_id">Select Student <span class="text-danger">*</span></label>

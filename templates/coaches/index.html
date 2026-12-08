@@ -98,7 +98,7 @@
           <a href="{{ url_for('coach_edit', coach_id=c.id) }}" class="btn btn-zone-secondary" title="Edit Coach">
             <i class="fas fa-edit text-warning"></i>
           </a>
-          <button type="button" class="btn btn-zone-danger" onclick="confirmDeleteCoach('{{ c.id }}', '{{ c.name }}')" title="Delete Coach">
+          <button type="button" class="btn btn-zone-danger" onclick="confirmDeleteCoach({{ (c.id) | tojson | forceescape }}, {{ (c.name) | tojson | forceescape }})" title="Delete Coach">
             <i class="fas fa-trash-alt"></i>
           </button>
         </div>
@@ -133,6 +133,7 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-zone-secondary" data-bs-dismiss="modal">Cancel</button>
         <form id="deleteCoachForm" method="POST" action="">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-danger fw-bold">Confirm Delete</button>
         </form>
       </div>

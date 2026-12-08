@@ -113,7 +113,7 @@
               <a href="{{ url_for('student_edit', student_id=s.id) }}" class="btn btn-zone-secondary" title="Edit">
                 <i class="fas fa-edit text-warning"></i>
               </a>
-              <button type="button" class="btn btn-zone-danger" onclick="confirmDeleteStudent('{{ s.id }}', '{{ s.name }}')" title="Delete Student">
+              <button type="button" class="btn btn-zone-danger" onclick="confirmDeleteStudent({{ (s.id) | tojson | forceescape }}, {{ (s.name) | tojson | forceescape }})" title="Delete Student">
                 <i class="fas fa-trash-alt"></i>
               </button>
               {% endif %}
@@ -150,6 +150,7 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-zone-secondary" data-bs-dismiss="modal">Cancel</button>
         <form id="deleteStudentForm" method="POST" action="">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-danger fw-bold">Confirm Delete</button>
         </form>
       </div>

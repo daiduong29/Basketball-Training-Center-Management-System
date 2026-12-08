@@ -107,7 +107,7 @@
           {% if current_user.role == 'admin' %}
           <td class="text-center">
             {% if e.status in ['Đang học', 'Active', 'Enrolled'] %}
-            <button type="button" class="btn btn-sm btn-zone-danger py-1 px-3" onclick="confirmCancelEnrollment('{{ e.id }}', '{{ e.student_name }}', '{{ e.class_name }}')" title="Cancel Enrollment">
+            <button type="button" class="btn btn-sm btn-zone-danger py-1 px-3" onclick="confirmCancelEnrollment({{ (e.id) | tojson | forceescape }}, {{ (e.student_name) | tojson | forceescape }}, {{ (e.class_name) | tojson | forceescape }})" title="Cancel Enrollment">
               <i class="fas fa-times me-1"></i> Cancel
             </button>
             {% else %}
@@ -143,6 +143,7 @@
       <div class="modal-footer border-secondary">
         <button type="button" class="btn btn-zone-secondary" data-bs-dismiss="modal">Close</button>
         <form id="cancelEnrollForm" method="POST" action="">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-danger fw-bold">Confirm Cancel</button>
         </form>
       </div>

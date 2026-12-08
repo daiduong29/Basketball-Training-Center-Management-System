@@ -13,6 +13,7 @@
       </div>
       <div class="zone-card-body">
         <form method="POST" action="{{ url_for('payment_record') }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <!-- Select Student -->
           <div class="mb-3">
             <label class="form-label text-white" for="student_id">Select Student <span class="text-danger">*</span></label>
@@ -43,11 +44,11 @@
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="form-label text-white" for="amount">Standard Tuition Fee <span class="text-danger">*</span></label>
-              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="amount" name="amount" placeholder="1500000" required min="0" step="10000">
+              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="amount" name="amount" placeholder="1500000" required min="0" step="1" oninput="autoCheckStatus()">
             </div>
             <div class="col-md-6">
               <label class="form-label text-white" for="paid_amount">Amount Paid Today <span class="text-danger">*</span></label>
-              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="paid_amount" name="paid_amount" placeholder="1500000" required min="0" step="10000" oninput="autoCheckStatus()">
+              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="paid_amount" name="paid_amount" placeholder="1500000" required min="0" step="1" oninput="autoCheckStatus()">
             </div>
           </div>
 
@@ -55,7 +56,7 @@
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="form-label text-white" for="status">Payment Status</label>
-              <select class="form-select form-select-lg bg-dark text-white border-secondary" id="status" name="status">
+              <select class="form-select form-select-lg bg-dark text-white border-secondary" id="status" disabled>
                 <option value="Đã thanh toán">Paid (Completed)</option>
                 <option value="Chưa thanh toán">Unpaid (Outstanding Balance)</option>
               </select>
@@ -106,14 +107,15 @@
       const fee = opt.getAttribute('data-fee');
       document.getElementById('amount').value = fee;
       document.getElementById('paid_amount').value = fee;
-      document.getElementById('status').value = 'Đã thanh toán';
+      autoCheckStatus();
     }
   }
 
   function autoCheckStatus() {
     const fee = parseInt(document.getElementById('amount').value || 0);
-    const paid = parseInt(document.getElementById('paid_amount').value || 0);
-    if (paid >= fee && fee > 0) {
+    const paidInput = document.getElementById('paid_amount');
+    paidInput.max = fee;
+    if (paidInput.value !== '' && Number(paidInput.value) === fee) {
       document.getElementById('status').value = 'Đã thanh toán';
     } else {
       document.getElementById('status').value = 'Chưa thanh toán';

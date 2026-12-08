@@ -163,7 +163,7 @@
           <td><span class="text-white fw-bold">{{ p.payment_date or '---' }}</span></td>
           {% if current_user.role == 'admin' %}
           <td class="text-center">
-            <button type="button" class="btn btn-sm btn-zone-outline py-1 px-3" onclick="openUpdateModal('{{ p.id }}', '{{ p.student_name }}', '{{ p.class_name }}', '{{ p.amount }}', '{{ p.paid_amount }}', '{{ p.status }}', '{{ p.payment_method or 'Cash' }}')" title="Update Payment">
+            <button type="button" class="btn btn-sm btn-zone-outline py-1 px-3" onclick="openUpdateModal({{ p.id | tojson | forceescape }}, {{ p.student_name | tojson | forceescape }}, {{ p.class_name | tojson | forceescape }}, {{ p.amount | tojson | forceescape }}, {{ p.paid_amount | tojson | forceescape }}, {{ (p.payment_method or 'Tiền mặt') | tojson | forceescape }}, {{ p.note | tojson | forceescape }})" title="Update Payment">
               <i class="fas fa-edit me-1"></i> Update
             </button>
           </td>
@@ -187,6 +187,7 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content bg-dark text-white border-warning">
       <form id="updatePaymentForm" method="POST" action="">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <div class="modal-header border-warning">
           <h5 class="modal-title text-gold fw-bold"><i class="fas fa-hand-holding-usd me-2"></i> Update Tuition Invoice</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -213,12 +214,12 @@
 
           <div class="mb-3">
             <label class="form-label text-white" for="mPaidAmount">Actual Paid Amount <span class="text-danger">*</span></label>
-            <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="mPaidAmount" name="paid_amount" required min="0" step="10000" oninput="checkAutoStatus()">
+            <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="mPaidAmount" name="paid_amount" required min="0" step="1" oninput="checkAutoStatus()">
           </div>
 
           <div class="mb-3">
             <label class="form-label text-white" for="mStatus">Payment Status</label>
-            <select class="form-select bg-dark text-white border-secondary" id="mStatus" name="status">
+            <select class="form-select bg-dark text-white border-secondary" id="mStatus" disabled>
               <option value="Đã thanh toán">Paid (Completed)</option>
               <option value="Chưa thanh toán">Unpaid (Outstanding Balance)</option>
             </select>
@@ -252,16 +253,18 @@
 <script>
   let currentTotalFee = 0;
 
-  function openUpdateModal(id, student, className, amount, paid, status, method) {
+  function openUpdateModal(id, student, className, amount, paid, method, note) {
     document.getElementById('mId').innerText = id;
     document.getElementById('mStudent').innerText = student;
     document.getElementById('mClass').innerText = className;
     currentTotalFee = parseInt(amount);
-    const feeStr = currentTotalFee < 100000 ? '$' + currentTotalFee.toLocaleString() : currentTotalFee.toLocaleString('vi-VN') + ' đ';
+    const feeStr = currentTotalFee.toLocaleString('vi-VN') + ' đ';
     document.getElementById('mTotal').innerText = feeStr;
     document.getElementById('mPaidAmount').value = paid;
-    document.getElementById('mStatus').value = status;
+    document.getElementById('mPaidAmount').max = currentTotalFee;
+    checkAutoStatus();
     document.getElementById('mMethod').value = method;
+    document.getElementById('mNote').value = note || '';
     document.getElementById('updatePaymentForm').action = "/payments/" + id + "/update";
     const modal = new bootstrap.Modal(document.getElementById('updatePaymentModal'));
     modal.show();
@@ -270,7 +273,7 @@
   function checkAutoStatus() {
     const paid = parseInt(document.getElementById('mPaidAmount').value || 0);
     const selStatus = document.getElementById('mStatus');
-    if (paid >= currentTotalFee) {
+    if (paid === currentTotalFee) {
       selStatus.value = "Đã thanh toán";
     } else {
       selStatus.value = "Chưa thanh toán";

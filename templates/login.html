@@ -97,6 +97,7 @@
       {% endwith %}
 
       <form method="POST" action="{{ url_for('login') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
           <label class="form-label text-white fw-bold" for="username">
             <i class="fas fa-user text-gold me-1"></i> USERNAME

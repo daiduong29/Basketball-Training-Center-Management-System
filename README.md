@@ -28,10 +28,12 @@ python app.py
 ```
 Then open your web browser and navigate to: **[http://127.0.0.1:5000](http://127.0.0.1:5000)**
 
+The development server listens on localhost. The JSON store supports one application process. Set `ZONE_DATA_FILE` to use another data file or `ZONE_SECRET_KEY` to keep sessions valid across restarts. Existing plaintext passwords are upgraded to hashes when each user next signs in successfully.
+
 ### 3. Run Unit Tests
-To run the automated test suite covering all 7 modules:
+Run the automated tests. Each test uses a temporary JSON file and leaves the application data file untouched.
 ```bash
-python test_app.py
+python -B -m unittest -v
 ```
 
 ---
@@ -99,7 +101,7 @@ Pre-configured accounts (with one-click auto-fill buttons on the login screen):
 - Live calculation of overall center attendance consistency.
 
 ### 9. Comprehensive Reports & Analytics
-- Monthly activity breakdown tables for 2026.
+- Monthly activity breakdown tables for the selected year.
 - Interactive Chart.js monthly revenue curve.
 - Class student distribution pie chart.
 - Printable report layout for administrative records.
@@ -112,3 +114,4 @@ Pre-configured accounts (with one-click auto-fill buttons on the login screen):
 - **Sports Arena Theme**: High-contrast black (`#090b0e`, `#161b24`), vibrant gold (`#ffb703`, `#ffc107`), and athletic basketball orange (`#ff5e00`).
 - **Typography**: Clean `Be Vietnam Pro` font for high legibility.
 - **Table Visibility**: Fully customized dark theme table styling (`.table-zone`) ensuring all text, rows, and links are clearly visible by default without requiring mouse hover.
+# Basketball-Training-Center-Management-System

@@ -1,37 +1,73 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, session, g
+from flask import Flask, abort, render_template, request, redirect, url_for, flash, session, g
 from functools import wraps
 from datetime import datetime, date
 import os
+from secrets import compare_digest, token_hex
 from data_manager import db
 
 app = Flask(__name__)
-app.secret_key = "zone_sport_center_basketball_secret_key_2026"
+app.secret_key = os.environ.get("ZONE_SECRET_KEY") or token_hex(32)
+
+def csrf_token():
+    if "_csrf_token" not in session:
+        session["_csrf_token"] = token_hex(32)
+    return session["_csrf_token"]
+
+def valid_date(value):
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except (TypeError, ValueError):
+        return False
 
 # Context processor for templates
 @app.context_processor
 def inject_globals():
     return {
         "current_user": g.user if hasattr(g, 'user') else None,
+        "csrf_token": csrf_token,
         "now": datetime.now(),
         "today_str": datetime.now().strftime("%Y-%m-%d")
     }
 
 @app.before_request
 def load_logged_in_user():
+    if request.endpoint == "static":
+        return
+    db.lock.acquire()
+    g.data_lock = db.lock
+    if request.method == "POST":
+        expected = session.get("_csrf_token", "")
+        received = request.form.get("_csrf_token", "")
+        if not expected or not compare_digest(expected.encode(), received.encode()):
+            abort(400, "Invalid or expired form token. Reload the page and try again.")
     user_id = session.get("user_id")
     if user_id is None:
         g.user = None
     else:
         g.user = db.get_user_by_id(user_id)
-        if not g.user:
+        if not g.user or not g.user.get("session_id") or session.get("login_session_id") != g.user["session_id"]:
             session.clear()
+            g.user = None
+
+@app.teardown_request
+def release_data_lock(error):
+    lock = g.pop("data_lock", None)
+    if lock is not None:
+        lock.release()
+
+def visible_classes(**filters):
+    if g.user["role"] == "coach":
+        if not g.user.get("coach_id"):
+            return []
+        filters["coach_id"] = g.user["coach_id"]
+    return db.get_all_classes(**filters)
 
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if g.user is None:
             flash("Please sign in to access this feature!", "warning")
-            return redirect(url_for("login", next=request.url))
+            return redirect(url_for("login"))
         return f(*args, **kwargs)
     return decorated_function
 
@@ -60,19 +96,20 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "").strip()
 
-        user = db.get_user_by_username(username)
-        if user and user.get("password") == password:
+        user = db.authenticate(username, password)
+        if user:
             session.clear()
             session["user_id"] = user["id"]
+            session["login_session_id"] = user["session_id"]
             flash(f"Welcome back, {user['full_name']}! Signed in successfully.", "success")
-            next_url = request.args.get("next")
-            return redirect(next_url or url_for("dashboard"))
+            return redirect(url_for("dashboard"))
         else:
             flash("Invalid username or password!", "danger")
 
     return render_template("login.html")
 
-@app.route("/logout")
+@app.post("/logout")
+@login_required
 def logout():
     session.clear()
     flash("You have been signed out successfully.", "success")
@@ -113,6 +150,7 @@ def change_password():
         else:
             success, msg = db.change_user_password(g.user["id"], old_pwd, new_pwd)
             if success:
+                session["login_session_id"] = g.user["session_id"]
                 flash(msg, "success")
                 return redirect(url_for("user_profile"))
             else:
@@ -124,6 +162,7 @@ def change_password():
 @admin_required
 def reset_demo_data():
     db.reset_to_seed()
+    session.clear()
     flash("All demo data for Zone Sport Center has been reset to defaults successfully!", "success")
     return redirect(url_for("dashboard"))
 
@@ -136,6 +175,9 @@ def reset_demo_data():
 @login_required
 def dashboard():
     stats = db.get_dashboard_summary()
+    if g.user["role"] == "coach":
+        class_ids = {cl["id"] for cl in visible_classes()}
+        stats["class_stats"] = [cl for cl in stats["class_stats"] if cl["id"] in class_ids]
     return render_template("dashboard.html", stats=stats, active_page="dashboard")
 
 # ========================================================
@@ -162,6 +204,8 @@ def student_new():
 
         if not name or not phone or not dob:
             flash("Full Name, Date of Birth, and Phone Number are required!", "danger")
+        elif not valid_date(dob) or date.fromisoformat(dob) > date.today():
+            flash("Enter a valid date of birth that is no later than today.", "danger")
         else:
             new_st = db.add_student(name, dob, gender, phone, address, note)
             flash(f"Student '{new_st['name']}' (ID: {new_st['id']}) registered successfully!", "success")
@@ -176,6 +220,9 @@ def student_detail(student_id):
     if not student:
         flash("Student not found!", "danger")
         return redirect(url_for("student_list"))
+    if g.user["role"] == "coach":
+        class_ids = {cl["id"] for cl in visible_classes()}
+        student["classes"] = [cl for cl in student["classes"] if cl["id"] in class_ids]
     return render_template("students/detail.html", student=student, active_page="students")
 
 @app.route("/students/<student_id>/edit", methods=["GET", "POST"])
@@ -195,8 +242,10 @@ def student_edit(student_id):
         status = request.form.get("status", "Active")
         note = request.form.get("note", "").strip()
 
-        if not name or not phone:
-            flash("Full Name and Phone Number are required!", "danger")
+        if not name or not phone or not dob:
+            flash("Full Name, Date of Birth, and Phone Number are required!", "danger")
+        elif not valid_date(dob) or date.fromisoformat(dob) > date.today():
+            flash("Enter a valid date of birth that is no later than today.", "danger")
         else:
             db.update_student(student_id, name, dob, gender, phone, address, status, note)
             flash("Student profile updated successfully!", "success")
@@ -216,7 +265,7 @@ def student_delete(student_id):
 # ========================================================
 
 @app.route("/coaches")
-@login_required
+@admin_required
 def coach_list():
     query = request.args.get("q", "").strip()
     coaches = db.get_all_coaches(query=query)
@@ -238,15 +287,19 @@ def coach_new():
         if not name or not phone or not email:
             flash("Full Name, Phone Number, and Email Address are required!", "danger")
         else:
-            new_coach = db.add_coach(name, phone, email, experience, specialty, bio,
-                                     create_user_account=True, username=username, password=password)
-            flash(f"Coach '{new_coach['name']}' (ID: {new_coach['id']}) added successfully with system login credentials created!", "success")
-            return redirect(url_for("coach_detail", coach_id=new_coach["id"]))
+            try:
+                new_coach = db.add_coach(name, phone, email, experience, specialty, bio,
+                                         create_user_account=True, username=username, password=password)
+            except ValueError as error:
+                flash(str(error), "danger")
+            else:
+                flash(f"Coach '{new_coach['name']}' (ID: {new_coach['id']}) added successfully with system login credentials created!", "success")
+                return redirect(url_for("coach_detail", coach_id=new_coach["id"]))
 
     return render_template("coaches/form.html", is_edit=False, coach=None, active_page="coaches")
 
 @app.route("/coaches/<coach_id>")
-@login_required
+@admin_required
 def coach_detail(coach_id):
     coach = db.get_coach_by_id(coach_id)
     if not coach:
@@ -298,7 +351,7 @@ def class_list():
     level = request.args.get("level", "").strip()
     status = request.args.get("status", "").strip()
 
-    classes = db.get_all_classes(level=level or None, status=status or None, query=query or None)
+    classes = visible_classes(level=level or None, status=status or None, query=query or None)
     return render_template("classes/index.html", classes=classes, query=query,
                            selected_level=level, selected_status=status, active_page="classes")
 
@@ -310,8 +363,8 @@ def class_new():
         name = request.form.get("name", "").strip()
         level = request.form.get("level", "Beginner")
         coach_id = request.form.get("coach_id", "").strip()
-        max_students = request.form.get("max_students", "15")
-        tuition_fee = request.form.get("tuition_fee", "1500000")
+        max_students = request.form.get("max_students", type=int)
+        tuition_fee = request.form.get("tuition_fee", type=int)
         status = request.form.get("status", "Đang học")
         schedule = request.form.get("schedule", "").strip()
         location = request.form.get("location", "Zone Arena Court 1").strip()
@@ -319,6 +372,10 @@ def class_new():
 
         if not name or not schedule:
             flash("Class Name and Schedule are required!", "danger")
+        elif max_students is None or not 1 <= max_students <= 50 or tuition_fee is None or tuition_fee < 0:
+            flash("Capacity must be between 1 and 50, and tuition must be zero or more.", "danger")
+        elif coach_id and not db.get_coach_by_id(coach_id):
+            flash("Choose an existing coach.", "danger")
         else:
             new_cl = db.add_class(name, level, coach_id, max_students, tuition_fee, status, schedule, location, description)
             flash(f"Class '{new_cl['name']}' (ID: {new_cl['id']}) created successfully!", "success")
@@ -333,6 +390,8 @@ def class_detail(class_id):
     if not cl:
         flash("Class not found!", "danger")
         return redirect(url_for("class_list"))
+    if g.user["role"] == "coach" and (not g.user.get("coach_id") or cl["coach_id"] != g.user["coach_id"]):
+        abort(403)
     return render_template("classes/detail.html", cl=cl, active_page="classes")
 
 @app.route("/classes/<class_id>/edit", methods=["GET", "POST"])
@@ -348,8 +407,8 @@ def class_edit(class_id):
         name = request.form.get("name", "").strip()
         level = request.form.get("level", "Beginner")
         coach_id = request.form.get("coach_id", "").strip()
-        max_students = request.form.get("max_students", "15")
-        tuition_fee = request.form.get("tuition_fee", "1500000")
+        max_students = request.form.get("max_students", type=int)
+        tuition_fee = request.form.get("tuition_fee", type=int)
         status = request.form.get("status", "Đang học")
         schedule = request.form.get("schedule", "").strip()
         location = request.form.get("location", "").strip()
@@ -357,6 +416,10 @@ def class_edit(class_id):
 
         if not name or not schedule:
             flash("Class Name and Schedule are required!", "danger")
+        elif max_students is None or not max(1, cl["current_students"]) <= max_students <= 50 or tuition_fee is None or tuition_fee < 0:
+            flash("Capacity must fit the current roster and be at most 50. Tuition must be zero or more.", "danger")
+        elif coach_id and not db.get_coach_by_id(coach_id):
+            flash("Choose an existing coach.", "danger")
         else:
             db.update_class(class_id, name, level, coach_id, max_students, tuition_fee, status, schedule, location, description)
             flash("Class information updated successfully!", "success")
@@ -376,7 +439,7 @@ def class_delete(class_id):
 # ========================================================
 
 @app.route("/enrollments")
-@login_required
+@admin_required
 def enrollment_list():
     class_id = request.args.get("class_id", "").strip()
     status = request.args.get("status", "").strip()
@@ -396,6 +459,8 @@ def enrollment_register():
 
         if not student_id or not class_id:
             flash("Please select both a student and a basketball class!", "danger")
+        elif enroll_date and not valid_date(enroll_date):
+            flash("Enter a valid enrollment date.", "danger")
         else:
             success, msg = db.enroll_student(student_id, class_id, enroll_date=enroll_date or None, auto_create_payment=auto_payment)
             if success:
@@ -423,7 +488,7 @@ def enrollment_cancel(enrollment_id):
         flash(msg, "danger")
 
     redirect_back = request.args.get("redirect_back")
-    if redirect_back == "class":
+    if redirect_back == "class" and request.args.get("class_id"):
         return redirect(url_for("class_detail", class_id=request.args.get("class_id")))
     return redirect(url_for("enrollment_list"))
 
@@ -467,10 +532,16 @@ def payment_record():
 
         if not student_id or not class_id:
             flash("Please select both a student and a class!", "danger")
+        elif payment_date and not valid_date(payment_date):
+            flash("Enter a valid payment date.", "danger")
         else:
-            db.record_payment(student_id, class_id, amount, paid_amount, status, payment_date or None, payment_method, note)
-            flash("Tuition payment invoice recorded successfully!", "success")
-            return redirect(url_for("payment_list"))
+            try:
+                db.record_payment(student_id, class_id, amount, paid_amount, status, payment_date or None, payment_method, note)
+            except ValueError as error:
+                flash(str(error), "danger")
+            else:
+                flash("Tuition payment invoice recorded successfully!", "success")
+                return redirect(url_for("payment_list"))
 
     students = db.get_all_students()
     classes = db.get_all_classes()
@@ -487,8 +558,15 @@ def payment_update(payment_id):
     payment_method = request.form.get("payment_method", "Chuyển khoản QR")
     note = request.form.get("note", "").strip()
 
-    db.update_payment(payment_id, paid_amount, status, payment_method, note=note)
-    flash(f"Payment invoice {payment_id} updated successfully!", "success")
+    try:
+        updated = db.update_payment(payment_id, paid_amount, status, payment_method, note=note)
+    except ValueError as error:
+        flash(str(error), "danger")
+    else:
+        if updated:
+            flash(f"Payment invoice {payment_id} updated successfully!", "success")
+        else:
+            flash("Payment invoice not found.", "danger")
     return redirect(url_for("payment_list"))
 
 # ========================================================
@@ -498,29 +576,33 @@ def payment_update(payment_id):
 @app.route("/attendance", methods=["GET", "POST"])
 @login_required
 def attendance_view():
-    classes = db.get_all_classes()
-    # If user is coach, default to their first class
-    if g.user.get("role") == "coach" and g.user.get("coach_id"):
-        coach_classes = [c for c in classes if c.get("coach_id") == g.user.get("coach_id")]
-        if coach_classes:
-            classes = coach_classes
-
+    classes = visible_classes()
+    allowed_class_ids = {cl["id"] for cl in classes}
     selected_class_id = request.args.get("class_id") or (classes[0]["id"] if classes else None)
     selected_date = request.args.get("date") or datetime.now().strftime("%Y-%m-%d")
 
     if request.method == "POST":
         target_class_id = request.form.get("class_id")
         target_date = request.form.get("date")
+        if target_class_id not in allowed_class_ids:
+            abort(403)
+        if not valid_date(target_date):
+            abort(400, "Enter a valid attendance date.")
         target_class = db.get_class_by_id(target_class_id)
-        if target_class:
-            att_list = []
-            for s in target_class["students"]:
-                status = request.form.get(f"status_{s['id']}", "Present")
-                att_list.append({"student_id": s["id"], "status": status})
-            db.record_attendance(target_class_id, att_list, target_date)
-            flash(f"Attendance for date {target_date} in class '{target_class['name']}' saved successfully!", "success")
-            return redirect(url_for("attendance_view", class_id=target_class_id, date=target_date))
+        att_list = []
+        for student in target_class["students"]:
+            status = request.form.get(f"status_{student['id']}")
+            if status not in {"Present", "Excused", "Absent"}:
+                abort(400, "Select an attendance status for every student.")
+            att_list.append({"student_id": student["id"], "status": status})
+        db.record_attendance(target_class_id, att_list, target_date)
+        flash(f"Attendance for date {target_date} in class '{target_class['name']}' saved successfully!", "success")
+        return redirect(url_for("attendance_view", class_id=target_class_id, date=target_date))
 
+    if selected_class_id is not None and selected_class_id not in allowed_class_ids:
+        abort(403)
+    if not valid_date(selected_date):
+        abort(400, "Enter a valid attendance date.")
     selected_class = db.get_class_by_id(selected_class_id) if selected_class_id else None
     students_in_class = []
 
@@ -547,8 +629,12 @@ def attendance_view():
 @admin_required
 def reports_view():
     summary = db.get_dashboard_summary()
-    monthly_data = db.get_monthly_reports(target_year=2026)
-    return render_template("reports/index.html", summary=summary, monthly_data=monthly_data, active_page="reports")
+    report_year = request.args.get("year", default=date.today().year, type=int)
+    if not 1900 <= report_year <= 9999:
+        abort(400, "Enter a report year between 1900 and 9999.")
+    monthly_data = db.get_monthly_reports(target_year=report_year)
+    return render_template("reports/index.html", summary=summary, monthly_data=monthly_data,
+                           report_year=report_year, active_page="reports")
 
 if __name__ == "__main__":
     print("=" * 60)
@@ -557,4 +643,4 @@ if __name__ == "__main__":
     print("Admin Account: username 'admin' / password 'admin123'")
     print("Coach Account: username 'coach_nam' / password 'coach123'")
     print("=" * 60)
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000)

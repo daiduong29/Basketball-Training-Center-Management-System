@@ -52,9 +52,13 @@
           <span class="text-white"><i class="fas fa-user-shield text-gold me-2"></i>Head Coach:</span>
           <span class="text-gold fw-bold fs-6">
             {% if cl.coach %}
+              {% if current_user.role == 'admin' %}
               <a href="{{ url_for('coach_detail', coach_id=cl.coach.id) }}" class="text-gold text-decoration-none hover-underline">
                 {{ cl.coach.name }}
               </a>
+              {% else %}
+              <span class="text-gold">{{ cl.coach.name }}</span>
+              {% endif %}
             {% else %}
               <span class="text-white">Unassigned</span>
             {% endif %}
@@ -127,8 +131,8 @@
               <th>Age / Gender</th>
               <th>Phone</th>
               <th>Enroll Date</th>
-              <th>Payment Status</th>
               {% if current_user.role == 'admin' %}
+              <th>Payment Status</th>
               <th class="text-center">Action</th>
               {% endif %}
             </tr>
@@ -152,6 +156,7 @@
                 </a>
               </td>
               <td><span class="text-white fw-bold">{{ s.enroll_date }}</span></td>
+              {% if current_user.role == 'admin' %}
               <td>
                 {% if s.payment_status in ['Đã thanh toán', 'Paid'] %}
                   <span class="badge-status badge-paid"><i class="fas fa-check-circle me-1"></i> Paid</span>
@@ -159,9 +164,8 @@
                   <span class="badge-status badge-unpaid"><i class="fas fa-clock me-1"></i> Unpaid</span>
                 {% endif %}
               </td>
-              {% if current_user.role == 'admin' %}
               <td class="text-center">
-                <button type="button" class="btn btn-sm btn-zone-danger py-1 px-2" onclick="confirmCancelEnrollment('{{ s.enrollment_id }}', '{{ s.name }}')" title="Cancel Enrollment">
+                <button type="button" class="btn btn-sm btn-zone-danger py-1 px-2" onclick="confirmCancelEnrollment({{ (s.enrollment_id) | tojson | forceescape }}, {{ (s.name) | tojson | forceescape }})" title="Cancel Enrollment">
                   <i class="fas fa-user-minus"></i>
                 </button>
               </td>
@@ -169,7 +173,7 @@
             </tr>
             {% else %}
             <tr>
-              <td colspan="7" class="text-center py-5 text-white">
+              <td colspan="{{ 7 if current_user.role == 'admin' else 5 }}" class="text-center py-5 text-white">
                 <i class="fas fa-basketball-ball fa-3x mb-3 text-warning d-block"></i>
                 <h5 class="text-white">No students currently enrolled in this class!</h5>
                 {% if current_user.role == 'admin' %}
@@ -203,6 +207,7 @@
       <div class="modal-footer border-secondary">
         <button type="button" class="btn btn-zone-secondary" data-bs-dismiss="modal">Close</button>
         <form id="cancelEnrollForm" method="POST" action="">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-danger fw-bold">Confirm Cancel</button>
         </form>
       </div>

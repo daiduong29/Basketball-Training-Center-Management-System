@@ -40,6 +40,7 @@
 {% if selected_class %}
 <!-- Attendance Form -->
 <form method="POST" action="{{ url_for('attendance_view') }}">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="class_id" value="{{ selected_class.id }}">
   <input type="hidden" name="date" value="{{ selected_date }}">
 

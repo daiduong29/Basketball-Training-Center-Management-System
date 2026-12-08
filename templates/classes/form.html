@@ -17,6 +17,7 @@
       </div>
       <div class="zone-card-body">
         <form method="POST" action="">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
           <div class="row g-3 mb-3">
             {% if is_edit %}
             <div class="col-md-3">
@@ -42,9 +43,9 @@
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label text-white" for="coach_id">Assigned Head Coach <span class="text-danger">*</span></label>
-              <select class="form-select form-select-lg bg-dark text-white border-secondary" id="coach_id" name="coach_id" required>
-                <option value="">-- Select Coach --</option>
+              <label class="form-label text-white" for="coach_id">Assigned Head Coach</label>
+              <select class="form-select form-select-lg bg-dark text-white border-secondary" id="coach_id" name="coach_id">
+                <option value="">Unassigned</option>
                 {% for c in coaches %}
                 <option value="{{ c.id }}" {% if is_edit and cl.coach_id == c.id %}selected{% endif %}>
                   {{ c.name }} ({{ c.id }}) - {{ c.specialty or 'Coach' }}
@@ -61,7 +62,7 @@
             </div>
             <div class="col-md-4">
               <label class="form-label text-white" for="tuition_fee">Course Fee <span class="text-danger">*</span></label>
-              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="tuition_fee" name="tuition_fee" min="0" step="50000" placeholder="1500000" value="{{ cl.tuition_fee if is_edit else '1500000' }}" required>
+              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="tuition_fee" name="tuition_fee" min="0" step="1" placeholder="1500000" value="{{ cl.tuition_fee if is_edit else '1500000' }}" required>
             </div>
             <div class="col-md-4">
               <label class="form-label text-white" for="status">Class Status</label>
