@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}Class Enrollments - ZONE SPORT CENTER{% endblock %}
+{% block title %}Ghi danh - ZONE SPORT CENTER{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div>
     <h2 class="text-white fw-bold mb-1">
-      <i class="fas fa-clipboard-list text-gold me-2"></i> CLASS ENROLLMENTS & ROSTERS
+      <i class="fas fa-clipboard-list text-gold me-2"></i> GHI DANH VÀ DANH SÁCH LỚP
     </h2>
-    <p class="text-white fs-6 mb-0">Track registered student rosters, monitor seat capacity, and manage course enrollments</p>
+    <p class="text-white fs-6 mb-0">Theo dõi sĩ số và quản lý học viên ghi danh.</p>
   </div>
   {% if current_user.role == 'admin' %}
   <div>
-    <a href="{{ url_for('enrollment_register') }}" class="btn btn-zone-primary">
-      <i class="fas fa-user-plus me-1"></i> ENROLL STUDENT IN CLASS
+    <a href="{{ url_for('enrollments.enrollment_register') }}" class="btn btn-zone-primary">
+      <i class="fas fa-user-plus me-1"></i> GHI DANH VÀO LỚP
     </a>
   </div>
   {% endif %}
@@ -21,10 +21,10 @@
 
 <!-- Filters -->
 <div class="zone-card mb-4 p-3 border-2">
-  <form method="GET" action="{{ url_for('enrollment_list') }}" class="row g-2 align-items-center">
+  <form method="GET" action="{{ url_for('enrollments.enrollment_list') }}" class="row g-2 align-items-center">
     <div class="col-md-5">
       <select name="class_id" class="form-select form-select-lg bg-dark text-white border-secondary">
-        <option value="">-- Filter by All Classes --</option>
+        <option value="">Tất cả lớp</option>
         {% for cl in classes %}
         <option value="{{ cl.id }}" {% if selected_class_id == cl.id %}selected{% endif %}>
           {{ cl.name }} ({{ cl.id }})
@@ -34,17 +34,17 @@
     </div>
     <div class="col-md-5">
       <select name="status" class="form-select form-select-lg bg-dark text-white border-secondary">
-        <option value="">-- All Statuses --</option>
-        <option value="Đang học" {% if selected_status == 'Đang học' %}selected{% endif %}>Active / Enrolled</option>
-        <option value="Đã hủy" {% if selected_status == 'Đã hủy' %}selected{% endif %}>Cancelled</option>
+        <option value="">Tất cả trạng thái</option>
+        <option value="Đang học" {% if selected_status == 'Đang học' %}selected{% endif %}>Đang học</option>
+        <option value="Đã hủy" {% if selected_status == 'Đã hủy' %}selected{% endif %}>Đã rút</option>
       </select>
     </div>
     <div class="col-md-2 d-flex gap-2">
       <button type="submit" class="btn btn-zone-primary w-100">
-        <i class="fas fa-filter me-1"></i> FILTER
+        <i class="fas fa-filter me-1"></i> LỌC
       </button>
       {% if selected_class_id or selected_status %}
-      <a href="{{ url_for('enrollment_list') }}" class="btn btn-zone-secondary" title="Clear Filters">
+      <a href="{{ url_for('enrollments.enrollment_list') }}" class="btn btn-zone-secondary" title="Bỏ bộ lọc">
         <i class="fas fa-times"></i>
       </a>
       {% endif %}
@@ -57,25 +57,25 @@
   <div class="zone-card-header d-flex justify-content-between align-items-center">
     <div class="d-flex align-items-center gap-2">
       <h5 class="mb-0 text-white fw-bold">
-        <i class="fas fa-users text-gold me-2"></i> ENROLLMENT RECORDS
+        <i class="fas fa-users text-gold me-2"></i> DANH SÁCH GHI DANH
       </h5>
-      <span class="badge bg-warning text-dark fw-bold fs-6">{{ enrollments|length }} Records</span>
+      <span class="badge bg-warning text-dark fw-bold fs-6">{{ enrollments|length }} bản ghi</span>
     </div>
   </div>
   <div class="table-responsive">
     <table class="table table-zone align-middle">
       <thead>
         <tr>
-          <th>Enroll ID</th>
-          <th>Student ID</th>
-          <th>Student Name</th>
-          <th>Class Name</th>
-          <th>Level</th>
-          <th>Enroll Date</th>
-          <th>Tuition Fee</th>
-          <th>Status</th>
+          <th>Mã ghi danh</th>
+          <th>Mã học viên</th>
+          <th>Họ tên học viên</th>
+          <th>Tên lớp</th>
+          <th>Trình độ</th>
+          <th>Ngày ghi danh</th>
+          <th>Học phí</th>
+          <th>Trạng thái</th>
           {% if current_user.role == 'admin' %}
-          <th class="text-center">Action</th>
+          <th class="text-center">Thao tác</th>
           {% endif %}
         </tr>
       </thead>
@@ -85,30 +85,30 @@
           <td><span class="badge-id">{{ e.id }}</span></td>
           <td><span class="badge-id">{{ e.student_id }}</span></td>
           <td class="fw-bold fs-6">
-            <a href="{{ url_for('student_detail', student_id=e.student_id) }}" class="text-gold text-decoration-none hover-underline">
+            <a href="{{ url_for('students.student_detail', student_id=e.student_id) }}" class="text-gold text-decoration-none hover-underline">
               {{ e.student_name }}
             </a>
           </td>
           <td>
-            <a href="{{ url_for('class_detail', class_id=e.class_id) }}" class="text-gold fw-bold text-decoration-none hover-underline">
+            <a href="{{ url_for('classes.class_detail', class_id=e.class_id) }}" class="text-gold fw-bold text-decoration-none hover-underline">
               {{ e.class_name }}
             </a>
           </td>
-          <td><span class="badge-level {{ e.class_level }}">{{ e.class_level }}</span></td>
-          <td><span class="text-white fw-bold">{{ e.enroll_date }}</span></td>
-          <td class="fw-bold text-gold fs-6">${{ "{:,.0f}".format(e.tuition_fee) if e.tuition_fee < 10000 else "{:,.0f} đ".format(e.tuition_fee) }}</td>
+          <td><span class="badge-level {{ e.class_level }}">{{ e.class_level|vi_label }}</span></td>
+          <td><span class="text-white fw-bold">{{ e.enroll_date|vi_date }}</span></td>
+          <td class="fw-bold text-gold fs-6">{{ e.tuition_fee|vi_money }}</td>
           <td>
             {% if e.status in ['Đang học', 'Active', 'Enrolled'] %}
-              <span class="badge bg-success text-white fw-bold px-3 py-1">Enrolled</span>
+              <span class="badge bg-success text-white fw-bold px-3 py-1">Đã ghi danh</span>
             {% else %}
-              <span class="badge bg-danger text-white fw-bold px-3 py-1">Cancelled</span>
+              <span class="badge bg-danger text-white fw-bold px-3 py-1">Đã rút</span>
             {% endif %}
           </td>
           {% if current_user.role == 'admin' %}
           <td class="text-center">
             {% if e.status in ['Đang học', 'Active', 'Enrolled'] %}
-            <button type="button" class="btn btn-sm btn-zone-danger py-1 px-3" onclick="confirmCancelEnrollment({{ (e.id) | tojson | forceescape }}, {{ (e.student_name) | tojson | forceescape }}, {{ (e.class_name) | tojson | forceescape }})" title="Cancel Enrollment">
-              <i class="fas fa-times me-1"></i> Cancel
+            <button type="button" class="btn btn-sm btn-zone-danger py-1 px-3" onclick="confirmCancelEnrollment({{ (e.id) | tojson | forceescape }}, {{ (e.student_name) | tojson | forceescape }}, {{ (e.class_name) | tojson | forceescape }})" title="Rút học viên">
+              <i class="fas fa-times me-1"></i> Hủy
             </button>
             {% else %}
             <span class="text-muted">---</span>
@@ -120,7 +120,7 @@
         <tr>
           <td colspan="9" class="text-center py-5 text-white">
             <i class="fas fa-clipboard-list fa-3x mb-3 text-warning d-block"></i>
-            <h5>No enrollment records matched your filter criteria!</h5>
+            <h5>Không tìm thấy lượt ghi danh phù hợp.</h5>
           </td>
         </tr>
         {% endfor %}
@@ -134,17 +134,17 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content bg-dark text-white border-danger">
       <div class="modal-header border-danger">
-        <h5 class="modal-title text-danger"><i class="fas fa-exclamation-triangle me-2"></i> Confirm Cancellation</h5>
+        <h5 class="modal-title text-danger"><i class="fas fa-exclamation-triangle me-2"></i> Xác nhận rút khỏi lớp</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body text-white">
-        Are you sure you want to cancel the enrollment of <strong id="cancelStudent" class="text-gold"></strong> from class <strong id="cancelClass" class="text-white"></strong>?
+        Bạn có chắc muốn rút học viên <strong id="cancelStudent" class="text-gold"></strong> khỏi lớp <strong id="cancelClass" class="text-white"></strong>?
       </div>
       <div class="modal-footer border-secondary">
-        <button type="button" class="btn btn-zone-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-zone-secondary" data-bs-dismiss="modal">Đóng</button>
         <form id="cancelEnrollForm" method="POST" action="">
           <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn btn-danger fw-bold">Confirm Cancel</button>
+          <button type="submit" class="btn btn-danger fw-bold">Xác nhận rút</button>
         </form>
       </div>
     </div>

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="vi" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}ZONE SPORT CENTER - Basketball Training System{% endblock %}</title>
+  <title>{% block title %}ZONE SPORT CENTER - Quản lý đào tạo bóng rổ{% endblock %}</title>
   
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
@@ -38,70 +38,64 @@
          ========================================== -->
     <aside class="sidebar" id="appSidebar">
       <!-- Logo & Brand Header -->
-      <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
-        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="ZONE Logo">
+      <a class="sidebar-brand" href="{{ url_for('dashboard.dashboard') }}">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo Zone Sport Center">
         <div class="sidebar-brand-text">
           <span class="sidebar-brand-title">ZONE SPORT</span>
-          <span class="sidebar-brand-sub">Basketball Center</span>
+          <span class="sidebar-brand-sub">Trung tâm bóng rổ</span>
         </div>
       </a>
 
       <!-- Vertical Navigation Menu -->
       <ul class="sidebar-menu">
-        <li class="sidebar-heading">Main Menu</li>
+        <li class="sidebar-heading">Danh mục</li>
         <li>
-          <a class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+          <a class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard.dashboard') }}">
             <i class="fas fa-chart-pie"></i>
-            <span>Dashboard</span>
-          </a>
-        </li>
-        <li>
-          <a class="sidebar-link {% if active_page == 'students' %}active{% endif %}" href="{{ url_for('student_list') }}">
-            <i class="fas fa-user-graduate"></i>
-            <span>Students</span>
+            <span>Tổng quan</span>
           </a>
         </li>
         {% if current_user.role == 'admin' %}
         <li>
-          <a class="sidebar-link {% if active_page == 'coaches' %}active{% endif %}" href="{{ url_for('coach_list') }}">
+          <a class="sidebar-link {% if active_page == 'students' %}active{% endif %}" href="{{ url_for('students.student_list') }}">
+            <i class="fas fa-user-graduate"></i>
+            <span>Học viên</span>
+          </a>
+        </li>
+        <li>
+          <a class="sidebar-link {% if active_page == 'coaches' %}active{% endif %}" href="{{ url_for('coaches.coach_list') }}">
             <i class="fas fa-user-tie"></i>
-            <span>Coaches</span>
+            <span>Huấn luyện viên</span>
           </a>
         </li>
         {% endif %}
         <li>
-          <a class="sidebar-link {% if active_page == 'classes' %}active{% endif %}" href="{{ url_for('class_list') }}">
+          <a class="sidebar-link {% if active_page == 'classes' %}active{% endif %}" href="{{ url_for('classes.class_list') }}">
             <i class="fas fa-basketball-ball"></i>
-            <span>Classes</span>
+            <span>Lớp học</span>
           </a>
         </li>
 
-        <li class="sidebar-heading mt-2">Operations</li>
+        <li class="sidebar-heading mt-2">Nghiệp vụ</li>
         {% if current_user.role == 'admin' %}
         <li>
-          <a class="sidebar-link {% if active_page == 'enrollments' %}active{% endif %}" href="{{ url_for('enrollment_list') }}">
+          <a class="sidebar-link {% if active_page == 'enrollments' %}active{% endif %}" href="{{ url_for('enrollments.enrollment_list') }}">
             <i class="fas fa-clipboard-list"></i>
-            <span>Class Enrollments</span>
+            <span>Ghi danh</span>
           </a>
         </li>
         <li>
-          <a class="sidebar-link {% if active_page == 'payments' %}active{% endif %}" href="{{ url_for('payment_list') }}">
+          <a class="sidebar-link {% if active_page == 'payments' %}active{% endif %}" href="{{ url_for('payments.payment_list') }}">
             <i class="fas fa-file-invoice-dollar"></i>
-            <span>Tuition & Fees</span>
+            <span>Học phí</span>
           </a>
         </li>
         {% endif %}
-        <li>
-          <a class="sidebar-link {% if active_page == 'attendance' %}active{% endif %}" href="{{ url_for('attendance_view') }}">
-            <i class="fas fa-clipboard-check"></i>
-            <span>Attendance</span>
-          </a>
-        </li>
         {% if current_user.role == 'admin' %}
         <li>
-          <a class="sidebar-link {% if active_page == 'reports' %}active{% endif %}" href="{{ url_for('reports_view') }}">
+          <a class="sidebar-link {% if active_page == 'reports' %}active{% endif %}" href="{{ url_for('dashboard.reports_view') }}">
             <i class="fas fa-chart-line"></i>
-            <span>Reports & Analytics</span>
+            <span>Báo cáo và thống kê</span>
           </a>
         </li>
         {% endif %}
@@ -110,25 +104,25 @@
       <!-- User Account & Quick Profile Section at Bottom of Sidebar -->
       <div class="sidebar-footer">
         <div class="user-card">
-          <img src="{{ url_for('static', filename='images/default-avatar.png') }}" alt="Avatar">
+          <img src="{{ url_for('static', filename='images/default-avatar.png') }}" alt="Ảnh đại diện">
           <div class="user-card-info">
             <div class="user-card-name">{{ current_user.full_name }}</div>
             <span class="role-badge {% if current_user.role == 'admin' %}admin{% else %}coach{% endif %}">
-              {% if current_user.role == 'admin' %}ADMIN{% else %}COACH{% endif %}
+              {% if current_user.role == 'admin' %}QUẢN TRỊ VIÊN{% else %}HLV{% endif %}
             </span>
           </div>
         </div>
 
         <div class="user-actions">
-          <a href="{{ url_for('user_profile') }}" class="btn-sidebar-action" title="Account Profile">
-            <i class="fas fa-user-circle me-1"></i> Profile
+          <a href="{{ url_for('accounts.user_profile') }}" class="btn-sidebar-action" title="Hồ sơ tài khoản">
+            <i class="fas fa-user-circle me-1"></i> Hồ sơ
           </a>
-          <a href="{{ url_for('change_password') }}" class="btn-sidebar-action" title="Change Password">
-            <i class="fas fa-key me-1"></i> Password
+          <a href="{{ url_for('accounts.change_password') }}" class="btn-sidebar-action" title="Đổi mật khẩu">
+            <i class="fas fa-key me-1"></i> Mật khẩu
           </a>
-          <form method="POST" action="{{ url_for('logout') }}">
+          <form method="POST" action="{{ url_for('accounts.logout') }}">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn-sidebar-action danger" title="Sign Out" aria-label="Sign out">
+            <button type="submit" class="btn-sidebar-action danger" title="Đăng xuất" aria-label="Đăng xuất">
               <i class="fas fa-sign-out-alt"></i>
             </button>
           </form>
@@ -152,39 +146,38 @@
           <div class="topbar-title">
             <span class="ball-dot"></span>
             <span>
-              {% if active_page == 'dashboard' %}Dashboard Overview
-              {% elif active_page == 'students' %}Student Management
-              {% elif active_page == 'coaches' %}Coaching Staff
-              {% elif active_page == 'classes' %}Basketball Classes
-              {% elif active_page == 'enrollments' %}Class Enrollments
-              {% elif active_page == 'payments' %}Tuition & Payment Management
-              {% elif active_page == 'attendance' %}Attendance & Tracking
-              {% elif active_page == 'reports' %}Reports & Analytics
-              {% elif active_page == 'profile' %}User Profile
-              {% elif active_page == 'change_password' %}Change Password
-              {% else %}Basketball Center Management System{% endif %}
+              {% if active_page == 'dashboard' %}Tổng quan trung tâm
+              {% elif active_page == 'students' %}Quản lý học viên
+              {% elif active_page == 'coaches' %}Đội ngũ HLV
+              {% elif active_page == 'classes' %}Lớp bóng rổ
+              {% elif active_page == 'enrollments' %}Ghi danh
+              {% elif active_page == 'payments' %}Quản lý học phí
+              {% elif active_page == 'reports' %}Báo cáo và thống kê
+              {% elif active_page == 'profile' %}Hồ sơ người dùng
+              {% elif active_page == 'change_password' %}Đổi mật khẩu
+              {% else %}Hệ thống quản lý trung tâm bóng rổ{% endif %}
             </span>
           </div>
         </div>
 
         <div class="topbar-right">
           <div class="d-none d-md-block text-white small fw-bold">
-            <i class="far fa-calendar-alt text-gold me-1"></i> {{ now.strftime('%b %d, %Y') }}
+            <i class="far fa-calendar-alt text-gold me-1"></i> {{ now.strftime('%d/%m/%Y') }}
           </div>
 
-          {% if current_user.role == 'admin' %}
-          <form action="{{ url_for('reset_demo_data') }}" method="POST" onsubmit="return confirm('Reset all demo data to default?');" class="d-inline">
+          {% if current_user.role == 'admin' and demo_mode %}
+          <form action="{{ url_for('accounts.reset_demo_data') }}" method="POST" onsubmit="return confirm('Đặt lại toàn bộ dữ liệu mẫu?');" class="d-inline">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-sm btn-zone-secondary" title="Reset all demo data">
-              <i class="fas fa-rotate-left text-warning me-1"></i> Reset Data
+            <button type="submit" class="btn btn-sm btn-zone-secondary" title="Đặt lại toàn bộ dữ liệu mẫu">
+              <i class="fas fa-rotate-left text-warning me-1"></i> Đặt lại dữ liệu mẫu
             </button>
           </form>
           {% endif %}
 
-          <form method="POST" action="{{ url_for('logout') }}">
+          <form method="POST" action="{{ url_for('accounts.logout') }}">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-zone-danger">
-              <i class="fas fa-sign-out-alt me-1"></i> Logout
+              <i class="fas fa-sign-out-alt me-1"></i> Đăng xuất
             </button>
           </form>
         </div>
@@ -200,7 +193,7 @@
                   <i class="fas {% if category == 'success' %}fa-check-circle text-success{% elif category == 'danger' %}fa-exclamation-circle text-danger{% else %}fa-info-circle text-warning{% endif %} me-2"></i>
                   <span>{{ message }}</span>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Đóng"></button>
               </div>
             {% endfor %}
           {% endif %}
@@ -216,10 +209,10 @@
       <footer class="app-footer">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
           <div>
-            <strong class="text-white">ZONE SPORT CENTER</strong> &mdash; Basketball Training Center Management System
+            <strong class="text-white">ZONE SPORT CENTER</strong> — Hệ thống quản lý trung tâm bóng rổ
           </div>
           <div class="text-muted small">
-            &copy; 2026 Zone Sport. Modern Basketball Training Arena &bull; Passion &bull; Excellence
+            © 2026 Zone Sport Center
           </div>
         </div>
       </footer>

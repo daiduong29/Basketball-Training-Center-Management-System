@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}Tuition & Payment Management - ZONE SPORT CENTER{% endblock %}
+{% block title %}Quản lý học phí - ZONE SPORT CENTER{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div>
     <h2 class="text-white fw-bold mb-1">
-      <i class="fas fa-file-invoice-dollar text-gold me-2"></i> TUITION & REVENUE MANAGEMENT
+      <i class="fas fa-file-invoice-dollar text-gold me-2"></i> QUẢN LÝ HỌC PHÍ
     </h2>
-    <p class="text-white fs-6 mb-0">Track tuition cash flow, record payments, and manage outstanding balances</p>
+    <p class="text-white fs-6 mb-0">Theo dõi các khoản đã thu và học phí còn thiếu.</p>
   </div>
   {% if current_user.role == 'admin' %}
   <div>
-    <a href="{{ url_for('payment_record') }}" class="btn btn-zone-primary">
-      <i class="fas fa-hand-holding-usd me-1"></i> RECORD NEW PAYMENT
+    <a href="{{ url_for('payments.payment_record', month=billing_month) }}" class="btn btn-zone-primary">
+      <i class="fas fa-hand-holding-usd me-1"></i> THÊM KHOẢN HỌC PHÍ
     </a>
   </div>
   {% endif %}
@@ -25,9 +25,9 @@
     <div class="zone-card p-4 border-2 border-success" style="background: linear-gradient(135deg, #10261c 0%, #161b24 100%);">
       <div class="d-flex align-items-center justify-content-between">
         <div>
-          <div class="text-white fw-bold small text-uppercase">TOTAL COLLECTED</div>
-          <div class="fs-2 fw-bold text-success mt-1">${{ "{:,.0f}".format(total_collected) if total_collected < 100000 else "{:,.0f} đ".format(total_collected) }}</div>
-          <div class="text-white small fw-bold"><i class="fas fa-check-circle text-success me-1"></i> {{ paid_count }} fully paid</div>
+          <div class="text-white fw-bold small text-uppercase">TỔNG ĐÃ THU</div>
+          <div class="fs-2 fw-bold text-success mt-1">{{ total_collected|vi_money }}</div>
+          <div class="text-white small fw-bold"><i class="fas fa-check-circle text-success me-1"></i> {{ paid_count }} khoản đã đóng đủ</div>
         </div>
         <div class="fs-1 text-success opacity-75">
           <i class="fas fa-circle-check"></i>
@@ -40,9 +40,9 @@
     <div class="zone-card p-4 border-2 border-danger" style="background: linear-gradient(135deg, #2d1519 0%, #161b24 100%);">
       <div class="d-flex align-items-center justify-content-between">
         <div>
-          <div class="text-white fw-bold small text-uppercase">OUTSTANDING BALANCE</div>
-          <div class="fs-2 fw-bold text-danger mt-1">${{ "{:,.0f}".format(total_debt) if total_debt < 100000 else "{:,.0f} đ".format(total_debt) }}</div>
-          <div class="text-white small fw-bold"><i class="fas fa-exclamation-triangle text-danger me-1"></i> {{ unpaid_count }} unpaid records</div>
+          <div class="text-white fw-bold small text-uppercase">HỌC PHÍ CÒN THIẾU</div>
+          <div class="fs-2 fw-bold text-danger mt-1">{{ total_debt|vi_money }}</div>
+          <div class="text-white small fw-bold"><i class="fas fa-exclamation-triangle text-danger me-1"></i> {{ unpaid_count }} khoản chưa đóng đủ</div>
         </div>
         <div class="fs-1 text-danger opacity-75">
           <i class="fas fa-clock"></i>
@@ -55,9 +55,9 @@
     <div class="zone-card p-4 border-2 border-warning" style="background: linear-gradient(135deg, #261f10 0%, #161b24 100%);">
       <div class="d-flex align-items-center justify-content-between">
         <div>
-          <div class="text-white fw-bold small text-uppercase">TOTAL RECEIVABLE</div>
-          <div class="fs-2 fw-bold text-gold mt-1">${{ "{:,.0f}".format(total_receivable) if total_receivable < 100000 else "{:,.0f} đ".format(total_receivable) }}</div>
-          <div class="text-white small fw-bold">Collection Rate: <span class="text-warning fs-6">{{ collection_rate }}%</span></div>
+          <div class="text-white fw-bold small text-uppercase">TỔNG PHẢI THU</div>
+          <div class="fs-2 fw-bold text-gold mt-1">{{ total_receivable|vi_money }}</div>
+          <div class="text-white small fw-bold">Tỷ lệ đã thu <span class="text-warning fs-6">{{ collection_rate }}%</span></div>
         </div>
         <div class="fs-1 text-gold opacity-75">
           <i class="fas fa-coins"></i>
@@ -69,26 +69,39 @@
 
 <!-- Filters & Search -->
 <div class="zone-card mb-4 p-3 border-2">
-  <form method="GET" action="{{ url_for('payment_list') }}" class="row g-2 align-items-center">
+  <form method="GET" action="{{ url_for('payments.payment_list') }}" class="row g-2 align-items-center">
+    <div class="col-md-3">
+      <label for="billing-month">Tháng học phí</label>
+      <input class="form-control" id="billing-month" type="month" name="month" value="{{ billing_month }}" required>
+    </div>
+    <div class="col-md-4">
+      <label for="payment-class">Lớp</label>
+      <select class="form-select" id="payment-class" name="class_id">
+        <option value="">Tất cả lớp</option>
+        {% for cl in classes %}<option value="{{ cl.id }}" {% if cl.id == selected_class_id %}selected{% endif %}>{{ cl.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="w-100"></div>
     <div class="col-md-5">
       <div class="input-group input-group-lg">
         <span class="input-group-text bg-dark border-secondary text-gold"><i class="fas fa-search"></i></span>
-        <input type="text" name="q" class="form-control bg-dark text-white border-secondary" placeholder="Search by invoice ID, student name, phone..." value="{{ query or '' }}">
+        <input type="text" name="q" class="form-control bg-dark text-white border-secondary" placeholder="Tìm theo mã khoản thu, họ tên hoặc SĐT…" value="{{ query or '' }}">
       </div>
     </div>
     <div class="col-md-4">
       <select name="status" class="form-select form-select-lg bg-dark text-white border-secondary">
-        <option value="">-- All Payment Statuses --</option>
-        <option value="Đã thanh toán" {% if selected_status in ['Đã thanh toán', 'Paid'] %}selected{% endif %}>Paid (Completed)</option>
-        <option value="Chưa thanh toán" {% if selected_status in ['Chưa thanh toán', 'Unpaid'] %}selected{% endif %}>Unpaid (Outstanding Debt)</option>
+        <option value="">Tất cả trạng thái học phí</option>
+        <option value="Đã thanh toán" {% if selected_status in ['Đã thanh toán', 'Paid'] %}selected{% endif %}>Đã đóng đủ</option>
+        <option value="Thanh toán một phần" {% if selected_status == 'Thanh toán một phần' %}selected{% endif %}>Đóng một phần</option>
+        <option value="Chưa thanh toán" {% if selected_status in ['Chưa thanh toán', 'Unpaid'] %}selected{% endif %}>Chưa đóng</option>
       </select>
     </div>
     <div class="col-md-3 d-flex gap-2">
       <button type="submit" class="btn btn-zone-primary w-100">
-        <i class="fas fa-filter me-1"></i> FILTER
+        <i class="fas fa-filter me-1"></i> LỌC
       </button>
       {% if query or selected_status %}
-      <a href="{{ url_for('payment_list') }}" class="btn btn-zone-secondary" title="Clear Filters">
+      <a href="{{ url_for('payments.payment_list') }}" class="btn btn-zone-secondary" title="Bỏ bộ lọc">
         <i class="fas fa-times"></i>
       </a>
       {% endif %}
@@ -101,26 +114,26 @@
   <div class="zone-card-header d-flex justify-content-between align-items-center">
     <div class="d-flex align-items-center gap-2">
       <h5 class="mb-0 text-white fw-bold">
-        <i class="fas fa-receipt text-gold me-2"></i> TUITION PAYMENT LEDGER
+        <i class="fas fa-receipt text-gold me-2"></i> SỔ THEO DÕI HỌC PHÍ
       </h5>
-      <span class="badge bg-warning text-dark fw-bold fs-6">{{ payments|length }} Invoices</span>
+      <span class="badge bg-warning text-dark fw-bold fs-6">{{ payments|length }} khoản học phí</span>
     </div>
   </div>
   <div class="table-responsive">
     <table class="table table-zone align-middle">
       <thead>
         <tr>
-          <th>Invoice ID</th>
-          <th>Student</th>
-          <th>Class</th>
-          <th>Course Fee</th>
-          <th>Paid Amount</th>
-          <th>Remaining</th>
-          <th>Status</th>
-          <th>Method</th>
-          <th>Payment Date</th>
+          <th>Mã khoản thu</th>
+          <th>Học viên</th>
+          <th>Lớp</th>
+          <th>Học phí</th>
+          <th>Đã thu</th>
+          <th>Còn thiếu</th>
+          <th>Trạng thái</th>
+          <th>Phương thức</th>
+          <th>Ngày đóng</th>
           {% if current_user.role == 'admin' %}
-          <th class="text-center">Action</th>
+          <th class="text-center">Thao tác</th>
           {% endif %}
         </tr>
       </thead>
@@ -129,42 +142,44 @@
         <tr>
           <td><span class="badge-id">{{ p.id }}</span></td>
           <td>
-            <a href="{{ url_for('student_detail', student_id=p.student_id) }}" class="text-gold fw-bold text-decoration-none hover-underline fs-6">
+            <a href="{{ url_for('students.student_detail', student_id=p.student_id) }}" class="text-gold fw-bold text-decoration-none hover-underline fs-6">
               {{ p.student_name }}
             </a>
             <div class="text-white small"><i class="fas fa-phone-alt fa-xs me-1 text-gold"></i> {{ p.student_phone }}</div>
           </td>
           <td>
-            <a href="{{ url_for('class_detail', class_id=p.class_id) }}" class="text-gold text-decoration-none hover-underline fw-bold">
+            <a href="{{ url_for('classes.class_detail', class_id=p.class_id) }}" class="text-gold text-decoration-none hover-underline fw-bold">
               {{ p.class_name }}
             </a>
           </td>
-          <td class="fw-bold text-white fs-6">${{ "{:,.0f}".format(p.amount) if p.amount < 100000 else "{:,.0f} đ".format(p.amount) }}</td>
-          <td class="fw-bold text-success fs-6">${{ "{:,.0f}".format(p.paid_amount) if p.paid_amount < 100000 else "{:,.0f} đ".format(p.paid_amount) }}</td>
+          <td class="fw-bold text-white fs-6">{{ p.amount|vi_money }}</td>
+          <td class="fw-bold text-success fs-6">{{ p.paid_amount|vi_money }}</td>
           <td class="fw-bold text-danger fs-6">
             {% if p.remaining > 0 %}
-              ${{ "{:,.0f}".format(p.remaining) if p.remaining < 100000 else "{:,.0f} đ".format(p.remaining) }}
+              {{ p.remaining|vi_money }}
             {% else %}
               <span class="badge bg-success text-white">0</span>
             {% endif %}
           </td>
           <td>
             {% if p.status in ['Đã thanh toán', 'Paid'] %}
-              <span class="badge-status badge-paid"><i class="fas fa-check-circle me-1"></i> Paid</span>
+              <span class="badge-status badge-paid"><i class="fas fa-check-circle me-1"></i> Đã đóng</span>
+            {% elif p.status == "Thanh toán một phần" %}
+              <span class="badge bg-warning text-dark">Đóng một phần</span>
             {% else %}
-              <span class="badge-status badge-unpaid"><i class="fas fa-clock me-1"></i> Unpaid</span>
+              <span class="badge-status badge-unpaid"><i class="fas fa-clock me-1"></i> Chưa đóng</span>
             {% endif %}
           </td>
           <td>
             <span class="badge bg-dark border border-secondary text-white fw-bold px-2 py-1">
-              {{ p.payment_method or 'None' }}
+              {{ (p.payment_method|vi_label) or 'Chưa ghi nhận' }}
             </span>
           </td>
-          <td><span class="text-white fw-bold">{{ p.payment_date or '---' }}</span></td>
+          <td><span class="text-white fw-bold">{{ p.payment_date|vi_date }}</span></td>
           {% if current_user.role == 'admin' %}
           <td class="text-center">
-            <button type="button" class="btn btn-sm btn-zone-outline py-1 px-3" onclick="openUpdateModal({{ p.id | tojson | forceescape }}, {{ p.student_name | tojson | forceescape }}, {{ p.class_name | tojson | forceescape }}, {{ p.amount | tojson | forceescape }}, {{ p.paid_amount | tojson | forceescape }}, {{ (p.payment_method or 'Tiền mặt') | tojson | forceescape }}, {{ p.note | tojson | forceescape }})" title="Update Payment">
-              <i class="fas fa-edit me-1"></i> Update
+            <button type="button" class="btn btn-sm btn-zone-outline py-1 px-3" onclick="openUpdateModal({{ p.id | tojson | forceescape }}, {{ p.student_name | tojson | forceescape }}, {{ p.class_name | tojson | forceescape }}, {{ p.amount | tojson | forceescape }}, {{ p.paid_amount | tojson | forceescape }}, {{ (p.payment_method or 'Tiền mặt') | tojson | forceescape }}, {{ p.note | tojson | forceescape }}, {{ (p.payment_date or '') | tojson | forceescape }})" title="Cập nhật học phí">
+              <i class="fas fa-edit me-1"></i> Cập nhật
             </button>
           </td>
           {% endif %}
@@ -173,7 +188,7 @@
         <tr>
           <td colspan="10" class="text-center py-5 text-white">
             <i class="fas fa-file-invoice-dollar fa-3x mb-3 text-warning d-block"></i>
-            <h5>No tuition records matched your filter criteria!</h5>
+            <h5>Không tìm thấy khoản học phí phù hợp.</h5>
           </td>
         </tr>
         {% endfor %}
@@ -189,59 +204,60 @@
       <form id="updatePaymentForm" method="POST" action="">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <div class="modal-header border-warning">
-          <h5 class="modal-title text-gold fw-bold"><i class="fas fa-hand-holding-usd me-2"></i> Update Tuition Invoice</h5>
+          <h5 class="modal-title text-gold fw-bold"><i class="fas fa-hand-holding-usd me-2"></i> Cập nhật khoản học phí</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body text-white">
           <div class="p-3 bg-dark rounded border border-secondary mb-3">
             <div class="d-flex justify-content-between mb-1">
-              <span>Invoice ID:</span>
+              <span>Mã khoản thu</span>
               <strong id="mId" class="text-gold"></strong>
             </div>
             <div class="d-flex justify-content-between mb-1">
-              <span>Student:</span>
+              <span>Học viên</span>
               <strong id="mStudent" class="text-white"></strong>
             </div>
             <div class="d-flex justify-content-between mb-1">
-              <span>Class:</span>
+              <span>Lớp</span>
               <strong id="mClass" class="text-white"></strong>
             </div>
             <div class="d-flex justify-content-between">
-              <span>Standard Fee:</span>
+              <span>Mức học phí</span>
               <strong id="mTotal" class="text-warning fs-5"></strong>
             </div>
           </div>
 
           <div class="mb-3">
-            <label class="form-label text-white" for="mPaidAmount">Actual Paid Amount <span class="text-danger">*</span></label>
+            <label class="form-label text-white" for="mPaidAmount">Số tiền thực nhận <span class="text-danger">*</span></label>
             <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="mPaidAmount" name="paid_amount" required min="0" step="1" oninput="checkAutoStatus()">
           </div>
 
           <div class="mb-3">
-            <label class="form-label text-white" for="mStatus">Payment Status</label>
+            <label class="form-label text-white" for="mStatus">Trạng thái học phí</label>
             <select class="form-select bg-dark text-white border-secondary" id="mStatus" disabled>
-              <option value="Đã thanh toán">Paid (Completed)</option>
-              <option value="Chưa thanh toán">Unpaid (Outstanding Balance)</option>
+              <option value="Đã thanh toán">Đã đóng đủ</option>
+              <option value="Chưa thanh toán">Chưa đóng</option>
             </select>
           </div>
 
           <div class="mb-3">
-            <label class="form-label text-white" for="mMethod">Payment Method</label>
+            <label class="form-label text-white" for="mMethod">Phương thức đóng</label>
             <select class="form-select bg-dark text-white border-secondary" id="mMethod" name="payment_method">
-              <option value="Chuyển khoản QR">QR Code Transfer (Online / Banking)</option>
-              <option value="Tiền mặt">Cash (Front Desk)</option>
-              <option value="Thẻ tín dụng">Card / POS</option>
+              <option value="Chuyển khoản QR">Chuyển khoản QR</option>
+              <option value="Tiền mặt">Tiền mặt tại quầy</option>
+              <option value="Thẻ tín dụng">Thẻ qua máy POS</option>
             </select>
           </div>
 
+          <div class="mb-3"><label for="receipt-date-update" class="form-label">Ngày đóng (không bắt buộc)</label><input type="date" class="form-control" id="receipt-date-update" name="payment_date"></div>
           <div class="mb-3">
-            <label class="form-label text-white" for="mNote">Transaction Note</label>
-            <input type="text" class="form-control bg-dark text-white border-secondary" id="mNote" name="note" placeholder="Bank transaction ID or payment notes">
+            <label class="form-label text-white" for="mNote">Ghi chú giao dịch</label>
+            <input type="text" class="form-control bg-dark text-white border-secondary" id="mNote" name="note" placeholder="Mã giao dịch hoặc ghi chú thu tiền">
           </div>
         </div>
         <div class="modal-footer border-secondary">
-          <button type="button" class="btn btn-zone-secondary" data-bs-dismiss="modal">Close</button>
-          <button type="submit" class="btn btn-zone-primary">Save Changes</button>
+          <button type="button" class="btn btn-zone-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-zone-primary">Lưu thay đổi</button>
         </div>
       </form>
     </div>
@@ -253,7 +269,7 @@
 <script>
   let currentTotalFee = 0;
 
-  function openUpdateModal(id, student, className, amount, paid, method, note) {
+  function openUpdateModal(id, student, className, amount, paid, method, note, receiptDate) {
     document.getElementById('mId').innerText = id;
     document.getElementById('mStudent').innerText = student;
     document.getElementById('mClass').innerText = className;
@@ -265,7 +281,8 @@
     checkAutoStatus();
     document.getElementById('mMethod').value = method;
     document.getElementById('mNote').value = note || '';
-    document.getElementById('updatePaymentForm').action = "/payments/" + id + "/update";
+    document.getElementById('receipt-date-update').value = receiptDate || '';
+    document.getElementById('updatePaymentForm').action = "/payments/" + encodeURIComponent(id) + "/update?month=" + {{ billing_month | tojson }};
     const modal = new bootstrap.Modal(document.getElementById('updatePaymentModal'));
     modal.show();
   }

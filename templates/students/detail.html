@@ -1,30 +1,30 @@
 {% extends "base.html" %}
 
-{% block title %}Student Profile: {{ student.name }} - ZONE SPORT CENTER{% endblock %}
+{% block title %}Hồ sơ học viên: {{ student.name }} - ZONE SPORT CENTER{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div class="d-flex align-items-center gap-3">
-    <a href="{{ url_for('student_list') }}" class="btn btn-zone-secondary btn-sm">
+    <a href="{{ url_for('students.student_list') }}" class="btn btn-zone-secondary btn-sm">
       <i class="fas fa-arrow-left fa-lg"></i>
     </a>
     <div>
       <div class="d-flex align-items-center gap-2 mb-1">
         <span class="badge-id">{{ student.id }}</span>
-        <span class="badge bg-success text-white fw-bold px-3 py-1">{{ student.status }}</span>
+        <span class="badge bg-success text-white fw-bold px-3 py-1">{{ student.status|vi_label }}</span>
       </div>
       <h2 class="text-white fw-bold mb-0">
-        STUDENT PROFILE: <span class="text-gold">{{ student.name }}</span>
+        HỒ SƠ HỌC VIÊN <span class="text-gold">{{ student.name }}</span>
       </h2>
     </div>
   </div>
   {% if current_user.role == 'admin' %}
   <div class="d-flex gap-2">
-    <a href="{{ url_for('enrollment_register', student_id=student.id) }}" class="btn btn-zone-primary">
-      <i class="fas fa-plus-circle me-1"></i> ENROLL IN CLASS
+    <a href="{{ url_for('enrollments.enrollment_register', student_id=student.id) }}" class="btn btn-zone-primary">
+      <i class="fas fa-plus-circle me-1"></i> GHI DANH VÀO LỚP
     </a>
-    <a href="{{ url_for('student_edit', student_id=student.id) }}" class="btn btn-zone-outline">
-      <i class="fas fa-edit me-1"></i> EDIT PROFILE
+    <a href="{{ url_for('students.student_edit', student_id=student.id) }}" class="btn btn-zone-outline">
+      <i class="fas fa-edit me-1"></i> SỬA HỒ SƠ
     </a>
   </div>
   {% endif %}
@@ -36,40 +36,28 @@
     <div class="zone-card mb-4 border-2">
       <div class="zone-card-body text-center p-4">
         <div class="position-relative d-inline-block mb-3">
-          <img src="{{ url_for('static', filename='images/default-avatar.png') }}" class="rounded-circle border border-3 border-warning shadow-lg" width="110" height="110" alt="Avatar">
+          <img src="{{ url_for('static', filename='images/default-avatar.png') }}" class="rounded-circle border border-3 border-warning shadow-lg" width="110" height="110" alt="Ảnh đại diện">
           <span class="position-absolute bottom-0 end-0 bg-warning text-dark rounded-circle p-1" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
             <i class="fas fa-basketball-ball"></i>
           </span>
         </div>
         <h4 class="text-white fw-bold mb-1">{{ student.name }}</h4>
         <div class="badge bg-dark border border-secondary text-warning fw-bold px-3 py-1 mb-3">
-          Registered: {{ student.created_date }}
+          Ngày đăng ký {{ student.created_date|vi_date }}
         </div>
 
         <div class="text-start border-top border-secondary pt-3">
           <div class="mb-3 d-flex justify-content-between align-items-center">
-            <span class="text-white"><i class="fas fa-calendar-alt text-gold me-2"></i>Date of Birth:</span>
-            <span class="text-white fw-bold fs-6">{{ student.dob or 'N/A' }}</span>
+            <span class="text-white"><i class="fas fa-venus-mars text-gold me-2"></i>Giới tính</span>
+            <span class="text-white fw-bold">{{ student.gender|vi_label }}</span>
           </div>
           <div class="mb-3 d-flex justify-content-between align-items-center">
-            <span class="text-white"><i class="fas fa-hourglass-half text-gold me-2"></i>Age:</span>
-            <span class="badge bg-warning text-dark fw-bold fs-6">{{ student.age }} years</span>
-          </div>
-          <div class="mb-3 d-flex justify-content-between align-items-center">
-            <span class="text-white"><i class="fas fa-venus-mars text-gold me-2"></i>Gender:</span>
-            <span class="text-white fw-bold">{{ student.gender }}</span>
-          </div>
-          <div class="mb-3 d-flex justify-content-between align-items-center">
-            <span class="text-white"><i class="fas fa-phone-alt text-gold me-2"></i>Phone:</span>
+            <span class="text-white"><i class="fas fa-phone-alt text-gold me-2"></i>SĐT</span>
             <a href="tel:{{ student.phone }}" class="text-gold fw-bold text-decoration-none fs-6">{{ student.phone }}</a>
-          </div>
-          <div class="mb-3">
-            <span class="text-white d-block mb-1"><i class="fas fa-map-marker-alt text-gold me-2"></i>Address:</span>
-            <span class="text-white fw-bold">{{ student.address or 'N/A' }}</span>
           </div>
           {% if student.note %}
           <div class="p-3 bg-dark rounded border border-warning mt-3">
-            <span class="text-gold fw-bold d-block mb-1"><i class="fas fa-star me-1"></i> Scouting & Physical Report:</span>
+            <span class="text-gold fw-bold d-block mb-1"><i class="fas fa-star me-1"></i> Ghi chú tập luyện</span>
             <span class="text-white">{{ student.note }}</span>
           </div>
           {% endif %}
@@ -84,20 +72,20 @@
     <div class="zone-card mb-4 border-2">
       <div class="zone-card-header">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-basketball-ball text-orange me-2"></i> ENROLLED BASKETBALL CLASSES
+          <i class="fas fa-basketball-ball text-orange me-2"></i> CÁC LỚP ĐÃ GHI DANH
         </h5>
-        <span class="badge bg-warning text-dark fw-bold fs-6">{{ student.classes|length }} Classes</span>
+        <span class="badge bg-warning text-dark fw-bold fs-6">{{ student.classes|length }} Lớp học</span>
       </div>
       <div class="table-responsive">
         <table class="table table-zone align-middle">
           <thead>
             <tr>
-              <th>Class ID</th>
-              <th>Class Name</th>
-              <th>Level</th>
-              <th>Enroll Date</th>
-              <th>Class Status</th>
-              <th class="text-center">Details</th>
+              <th>Mã lớp</th>
+              <th>Tên lớp</th>
+              <th>Trình độ</th>
+              <th>Ngày ghi danh</th>
+              <th>Trạng thái lớp</th>
+              <th class="text-center">Chi tiết</th>
             </tr>
           </thead>
           <tbody>
@@ -105,19 +93,19 @@
             <tr>
               <td><span class="badge-id">{{ c.id }}</span></td>
               <td class="fw-bold fs-6">
-                <a href="{{ url_for('class_detail', class_id=c.id) }}" class="text-gold text-decoration-none hover-underline">
+                <a href="{{ url_for('classes.class_detail', class_id=c.id) }}" class="text-gold text-decoration-none hover-underline">
                   {{ c.name }}
                 </a>
               </td>
-              <td><span class="badge-level {{ c.level }}">{{ c.level }}</span></td>
-              <td><span class="text-white fw-bold">{{ c.enroll_date }}</span></td>
+              <td><span class="badge-level {{ c.level }}">{{ c.level|vi_label }}</span></td>
+              <td><span class="text-white fw-bold">{{ c.enroll_date|vi_date }}</span></td>
               <td>
                 <span class="badge {% if c.enrollment_status in ['Đang học', 'Active'] %}bg-success text-white{% else %}bg-secondary text-white{% endif %} px-3 py-1">
-                  {{ c.enrollment_status }}
+                  {{ c.enrollment_status|vi_label }}
                 </span>
               </td>
               <td class="text-center">
-                <a href="{{ url_for('class_detail', class_id=c.id) }}" class="btn btn-sm btn-zone-outline py-1 px-3">
+                <a href="{{ url_for('classes.class_detail', class_id=c.id) }}" class="btn btn-sm btn-zone-outline py-1 px-3">
                   <i class="fas fa-arrow-right"></i>
                 </a>
               </td>
@@ -125,11 +113,11 @@
             {% else %}
             <tr>
               <td colspan="6" class="text-center py-4 text-white">
-                Student is not enrolled in any classes yet.
+                Học viên này chưa ghi danh vào lớp nào.
                 {% if current_user.role == 'admin' %}
                 <div class="mt-3">
-                  <a href="{{ url_for('enrollment_register', student_id=student.id) }}" class="btn btn-zone-primary btn-sm">
-                    <i class="fas fa-plus"></i> Enroll in Class
+                  <a href="{{ url_for('enrollments.enrollment_register', student_id=student.id) }}" class="btn btn-zone-primary btn-sm">
+                    <i class="fas fa-plus"></i> Ghi danh vào lớp
                   </a>
                 </div>
                 {% endif %}
@@ -146,23 +134,23 @@
     <div class="zone-card border-2">
       <div class="zone-card-header">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-receipt text-gold me-2"></i> TUITION PAYMENT HISTORY
+          <i class="fas fa-receipt text-gold me-2"></i> LỊCH SỬ HỌC PHÍ
         </h5>
-        <a href="{{ url_for('payment_record', student_id=student.id) }}" class="btn btn-sm btn-zone-primary">
-          <i class="fas fa-hand-holding-usd me-1"></i> Record Payment
+        <a href="{{ url_for('payments.payment_record', student_id=student.id) }}" class="btn btn-sm btn-zone-primary">
+          <i class="fas fa-hand-holding-usd me-1"></i> Ghi nhận học phí
         </a>
       </div>
       <div class="table-responsive">
         <table class="table table-zone align-middle">
           <thead>
             <tr>
-              <th>Invoice ID</th>
-              <th>Class</th>
-              <th>Tuition Fee</th>
-              <th>Paid Amount</th>
-              <th>Status</th>
-              <th>Date</th>
-              <th>Method</th>
+              <th>Mã khoản thu</th>
+              <th>Lớp</th>
+              <th>Học phí</th>
+              <th>Đã thu</th>
+              <th>Trạng thái</th>
+              <th>Ngày</th>
+              <th>Phương thức</th>
             </tr>
           </thead>
           <tbody>
@@ -170,22 +158,22 @@
             <tr>
               <td><span class="badge-id">{{ p.id }}</span></td>
               <td class="text-white fw-bold">{{ p.class_name }}</td>
-              <td class="fw-bold text-white fs-6">{{ "{:,.0f}".format(p.amount) }} đ</td>
-              <td class="fw-bold text-success fs-6">{{ "{:,.0f}".format(p.paid_amount) }} đ</td>
+              <td class="fw-bold text-white fs-6">{{ p.amount|vi_money }}</td>
+              <td class="fw-bold text-success fs-6">{{ p.paid_amount|vi_money }}</td>
               <td>
                 {% if p.status in ['Đã thanh toán', 'Paid'] %}
-                  <span class="badge-status badge-paid"><i class="fas fa-check-circle me-1"></i> Paid</span>
+                  <span class="badge-status badge-paid"><i class="fas fa-check-circle me-1"></i> Đã đóng</span>
                 {% else %}
-                  <span class="badge-status badge-unpaid"><i class="fas fa-clock me-1"></i> Pending</span>
+                  <span class="badge-status badge-unpaid"><i class="fas fa-clock me-1"></i> Chưa đóng đủ</span>
                 {% endif %}
               </td>
-              <td><span class="text-white fw-bold">{{ p.payment_date or '---' }}</span></td>
-              <td><span class="badge bg-dark border border-secondary text-white">{{ p.payment_method or '---' }}</span></td>
+              <td><span class="text-white fw-bold">{{ p.payment_date|vi_date }}</span></td>
+              <td><span class="badge bg-dark border border-secondary text-white">{{ (p.payment_method|vi_label) or '—' }}</span></td>
             </tr>
             {% else %}
             <tr>
               <td colspan="7" class="text-center py-4 text-white">
-                No payment history recorded for this student.
+                Học viên này chưa có lịch sử học phí.
               </td>
             </tr>
             {% endfor %}

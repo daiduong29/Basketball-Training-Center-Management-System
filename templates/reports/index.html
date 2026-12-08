@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 
-{% block title %}Reports & Analytics - ZONE SPORT CENTER{% endblock %}
+{% block title %}Báo cáo và thống kê - ZONE SPORT CENTER{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div>
     <h2 class="text-white fw-bold mb-1">
-      <i class="fas fa-chart-line text-gold me-2"></i> COMPREHENSIVE REPORTS & ANALYTICS
+      <i class="fas fa-chart-line text-gold me-2"></i> BÁO CÁO VÀ THỐNG KÊ
     </h2>
-    <p class="text-white fs-6 mb-0">Track center performance indicators, class enrollment ratios, and financial revenue trends</p>
+    <p class="text-white fs-6 mb-0">Theo dõi sĩ số lớp, lượt ghi danh và học phí theo tháng.</p>
   </div>
   <div class="d-flex gap-2">
-    <form method="GET" action="{{ url_for('reports_view') }}" class="d-flex gap-2">
-      <label for="report-year" class="visually-hidden">Report year</label>
+    <form method="GET" action="{{ url_for('dashboard.reports_view') }}" class="d-flex gap-2">
+      <label for="report-year" class="visually-hidden">Năm báo cáo</label>
       <input id="report-year" name="year" type="number" min="1900" max="9999" value="{{ report_year }}" required class="form-control bg-dark text-white border-secondary">
-      <button type="submit" class="btn btn-zone-secondary">View</button>
+      <button type="submit" class="btn btn-zone-secondary">Xem</button>
     </form>
     <button onclick="window.print()" class="btn btn-zone-secondary">
-      <i class="fas fa-print me-1"></i> Print Report
+      <i class="fas fa-print me-1"></i> In báo cáo
     </button>
   </div>
 </div>
@@ -27,9 +27,9 @@
   <div class="col-xl-2 col-md-4 col-sm-6">
     <div class="stat-card p-3">
       <div>
-        <div class="stat-label text-white small">STUDENTS</div>
+        <div class="stat-label text-white small">HỌC VIÊN</div>
         <div class="stat-value fs-2 text-gold">{{ summary.total_students }}</div>
-        <div class="text-white small fw-bold">Active trainees</div>
+        <div class="text-white small fw-bold">Học viên đang tập</div>
       </div>
       <div class="stat-icon" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-user-graduate"></i>
@@ -40,9 +40,9 @@
   <div class="col-xl-2 col-md-4 col-sm-6">
     <div class="stat-card stat-orange p-3">
       <div>
-        <div class="stat-label text-white small">ACTIVE CLASSES</div>
+        <div class="stat-label text-white small">LỚP ĐANG HOẠT ĐỘNG</div>
         <div class="stat-value fs-2 text-orange">{{ summary.active_classes }}</div>
-        <div class="text-white small fw-bold">/ {{ summary.total_classes }} total classes</div>
+        <div class="text-white small fw-bold">/ {{ summary.total_classes }} lớp</div>
       </div>
       <div class="stat-icon text-orange" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-basketball-ball"></i>
@@ -53,9 +53,9 @@
   <div class="col-xl-2 col-md-4 col-sm-6">
     <div class="stat-card stat-blue p-3">
       <div>
-        <div class="stat-label text-white small">ENROLLMENTS</div>
+        <div class="stat-label text-white small">GHI DANH</div>
         <div class="stat-value fs-2 text-white">{{ summary.total_enrollments }}</div>
-        <div class="text-white small fw-bold">Total registered</div>
+        <div class="text-white small fw-bold">Tổng số đã đăng ký</div>
       </div>
       <div class="stat-icon text-info" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-clipboard-list"></i>
@@ -66,9 +66,9 @@
   <div class="col-xl-3 col-md-6">
     <div class="stat-card stat-green p-3">
       <div>
-        <div class="stat-label text-white small">COLLECTED REVENUE</div>
-        <div class="stat-value fs-3 text-success">${{ "{:,.0f}".format(summary.total_collected) if summary.total_collected < 100000 else "{:,.0f} đ".format(summary.total_collected) }}</div>
-        <div class="text-white small fw-bold">Cash, QR & Card</div>
+        <div class="stat-label text-white small">HỌC PHÍ ĐÃ THU</div>
+        <div class="stat-value fs-3 text-success">{{ summary.total_collected|vi_money }}</div>
+        <div class="text-white small fw-bold">Tiền mặt, chuyển khoản và thẻ</div>
       </div>
       <div class="stat-icon text-success" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-wallet"></i>
@@ -79,9 +79,9 @@
   <div class="col-xl-3 col-md-6">
     <div class="stat-card p-3">
       <div>
-        <div class="stat-label text-white small">ATTENDANCE RATE</div>
-        <div class="stat-value fs-2 text-gold">{{ summary.attendance_rate }}%</div>
-        <div class="text-white small fw-bold">Practice consistency</div>
+        <div class="stat-label text-white small">TỔNG HỌC PHÍ PHẢI THU</div>
+        <div class="stat-value fs-2 text-gold">{{ (summary.total_collected + summary.total_debt)|vi_money }}</div>
+        <div class="text-white small fw-bold">Số tiền phải thu của các tháng đã ghi nhận</div>
       </div>
       <div class="stat-icon text-warning" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-user-check"></i>
@@ -97,9 +97,9 @@
     <div class="zone-card h-100 border-2">
       <div class="zone-card-header d-flex justify-content-between align-items-center">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-chart-area text-gold me-2"></i> MONTHLY REVENUE TREND ({{ report_year }})
+          <i class="fas fa-chart-area text-gold me-2"></i> BIỂU ĐỒ THU HỌC PHÍ THEO THÁNG ({{ report_year }})
         </h5>
-        <span class="badge bg-warning text-dark fw-bold">Financial Flow</span>
+        <span class="badge bg-warning text-dark fw-bold">Tình hình thu học phí</span>
       </div>
       <div class="zone-card-body">
         <div style="height: 320px; position: relative;">
@@ -114,7 +114,7 @@
     <div class="zone-card h-100 border-2">
       <div class="zone-card-header">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-chart-pie text-orange me-2"></i> CLASS STUDENT DISTRIBUTION
+          <i class="fas fa-chart-pie text-orange me-2"></i> PHÂN BỐ HỌC VIÊN THEO LỚP
         </h5>
       </div>
       <div class="zone-card-body d-flex flex-column align-items-center justify-content-center">
@@ -130,19 +130,19 @@
 <div class="zone-card mb-4 border-2">
   <div class="zone-card-header">
     <h5 class="mb-0 text-white fw-bold">
-      <i class="fas fa-calendar-alt text-gold me-2"></i> MONTHLY ACTIVITY & REVENUE BREAKDOWN
+      <i class="fas fa-calendar-alt text-gold me-2"></i> HOẠT ĐỘNG VÀ HỌC PHÍ THEO THÁNG
     </h5>
   </div>
   <div class="table-responsive">
     <table class="table table-zone align-middle">
       <thead>
         <tr>
-          <th>Period</th>
-          <th>Month Code</th>
-          <th>New Students</th>
-          <th>Enrollments</th>
-          <th>Tuition Revenue</th>
-          <th>Performance Status</th>
+          <th>Kỳ báo cáo</th>
+          <th>Tháng</th>
+          <th>Học viên mới</th>
+          <th>Ghi danh</th>
+          <th>Học phí đã thu</th>
+          <th>Trạng thái</th>
         </tr>
       </thead>
       <tbody>
@@ -151,21 +151,21 @@
           <td class="fw-bold text-white fs-6">{{ m.month }}</td>
           <td><span class="badge-id">{{ m.month_code }}</span></td>
           <td>
-            <span class="badge bg-dark border border-secondary text-white fw-bold fs-7">{{ m.new_students }} students</span>
+            <span class="badge bg-dark border border-secondary text-white fw-bold fs-7">{{ m.new_students }} học viên</span>
           </td>
           <td>
-            <span class="badge bg-dark border border-secondary text-info fw-bold fs-7">{{ m.enrollments }} enrolls</span>
+            <span class="badge bg-dark border border-secondary text-info fw-bold fs-7">{{ m.enrollments }} lượt ghi danh</span>
           </td>
           <td class="fw-bold text-success fs-5">
-            ${{ "{:,.0f}".format(m.revenue) if m.revenue < 100000 else "{:,.0f} đ".format(m.revenue) }}
+            {{ m.revenue|vi_money }}
           </td>
           <td>
             {% if m.revenue > 3000000 %}
-              <span class="badge bg-success text-white fw-bold px-3 py-1"><i class="fas fa-arrow-up me-1"></i> Outstanding Growth</span>
+              <span class="badge bg-success text-white fw-bold px-3 py-1"><i class="fas fa-arrow-up me-1"></i> Chỉ số hoạt động</span>
             {% elif m.revenue > 0 %}
-              <span class="badge bg-warning text-dark fw-bold px-3 py-1"><i class="fas fa-check me-1"></i> Active</span>
+              <span class="badge bg-warning text-dark fw-bold px-3 py-1"><i class="fas fa-check me-1"></i> Đang hoạt động</span>
             {% else %}
-              <span class="badge bg-secondary text-white px-3 py-1">No Transactions</span>
+              <span class="badge bg-secondary text-white px-3 py-1">Chưa có giao dịch</span>
             {% endif %}
           </td>
         </tr>
@@ -179,20 +179,20 @@
 <div class="zone-card border-2">
   <div class="zone-card-header">
     <h5 class="mb-0 text-white fw-bold">
-      <i class="fas fa-basketball-ball text-orange me-2"></i> CLASS CAPACITY & FILL RATE BREAKDOWN
+      <i class="fas fa-basketball-ball text-orange me-2"></i> SĨ SỐ VÀ TỶ LỆ LẤP ĐẦY THEO LỚP
     </h5>
   </div>
   <div class="table-responsive">
     <table class="table table-zone align-middle">
       <thead>
         <tr>
-          <th>Class ID</th>
-          <th>Class Name</th>
-          <th>Level</th>
-          <th>Current Enrolled</th>
-          <th>Max Capacity</th>
-          <th>Seats Available</th>
-          <th>Fill Rate</th>
+          <th>Mã lớp</th>
+          <th>Tên lớp</th>
+          <th>Trình độ</th>
+          <th>Sĩ số hiện tại</th>
+          <th>Sĩ số tối đa</th>
+          <th>Chỗ còn trống</th>
+          <th>Tỷ lệ lấp đầy</th>
         </tr>
       </thead>
       <tbody>
@@ -200,25 +200,25 @@
         <tr>
           <td><span class="badge-id">{{ cl.id }}</span></td>
           <td class="fw-bold fs-6">
-            <a href="{{ url_for('class_detail', class_id=cl.id) }}" class="text-gold text-decoration-none hover-underline">
+            <a href="{{ url_for('classes.class_detail', class_id=cl.id) }}" class="text-gold text-decoration-none hover-underline">
               {{ cl.name }}
             </a>
           </td>
-          <td><span class="badge-level {{ cl.level }}">{{ cl.level }}</span></td>
-          <td class="fw-bold text-gold fs-6">{{ cl.count }} Students</td>
-          <td class="text-white fw-bold">{{ cl.max }} Seats</td>
+          <td><span class="badge-level {{ cl.level }}">{{ cl.level|vi_label }}</span></td>
+          <td class="fw-bold text-gold fs-6">{{ cl.count }} Học viên</td>
+          <td class="text-white fw-bold">{{ cl.max }} Chỗ</td>
           <td>
             {% if cl.max - cl.count > 0 %}
-              <span class="badge bg-success text-white fw-bold px-2 py-1">{{ cl.max - cl.count }} available</span>
+              <span class="badge bg-success text-white fw-bold px-2 py-1">{{ cl.max - cl.count }} còn trống</span>
             {% else %}
-              <span class="badge bg-danger text-white fw-bold px-2 py-1">Full</span>
+              <span class="badge bg-danger text-white fw-bold px-2 py-1">Đã đầy</span>
             {% endif %}
           </td>
           <td style="min-width: 150px;">
             <div class="progress progress-zone mb-1">
               <div class="progress-bar progress-bar-zone" role="progressbar" style="width: {{ cl.fill }}%;"></div>
             </div>
-            <div class="text-white fw-bold" style="font-size: 0.85rem;">{{ cl.fill }}% capacity</div>
+            <div class="text-white fw-bold" style="font-size: 0.85rem;">{{ cl.fill }}% sĩ số</div>
           </td>
         </tr>
         {% endfor %}
@@ -241,7 +241,7 @@
     data: {
       labels: mLabels,
       datasets: [{
-        label: 'Revenue Generated',
+        label: 'Học phí đã thu',
         data: mRevenues,
         borderColor: '#ffc107',
         backgroundColor: 'rgba(255, 193, 7, 0.2)',
@@ -269,7 +269,7 @@
           callbacks: {
             label: function(context) {
               const val = context.parsed.y;
-              return val < 100000 ? ' Revenue: $' + val.toLocaleString() : ' Revenue: ' + val.toLocaleString('vi-VN') + ' đ';
+              return 'Học phí đã thu: ' + val.toLocaleString('vi-VN') + ' đ';
             }
           }
         }
@@ -285,7 +285,7 @@
             color: '#ffffff',
             font: { family: 'Be Vietnam Pro', weight: '600' },
             callback: function(val) {
-              return val >= 1000000 ? (val / 1000000) + 'M' : val;
+              return val >= 1000000 ? (val / 1000000) + ' triệu' : val;
             }
           },
           grid: { color: 'rgba(255, 255, 255, 0.08)' }

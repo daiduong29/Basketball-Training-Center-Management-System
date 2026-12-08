@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ 'Edit Class' if is_edit else 'Add New Class' }} - ZONE SPORT CENTER{% endblock %}
+{% block title %}{{ 'Sửa lớp' if is_edit else 'Thêm lớp mới' }} - ZONE SPORT CENTER{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -9,7 +9,7 @@
       <div class="zone-card-header">
         <h4 class="mb-0 text-white fw-bold">
           <i class="fas {% if is_edit %}fa-edit text-warning{% else %}fa-plus-circle text-gold{% endif %} me-2"></i>
-          {{ 'EDIT BASKETBALL CLASS' if is_edit else 'CREATE NEW BASKETBALL CLASS' }}
+          {{ 'SỬA LỚP BÓNG RỔ' if is_edit else 'TẠO LỚP BÓNG RỔ' }}
         </h4>
         {% if is_edit %}
           <span class="badge bg-warning text-dark fs-6 fw-bold">{{ cl.id }}</span>
@@ -21,34 +21,47 @@
           <div class="row g-3 mb-3">
             {% if is_edit %}
             <div class="col-md-3">
-              <label class="form-label text-white">Class ID</label>
+              <label class="form-label text-white">Mã lớp</label>
               <input type="text" class="form-control text-warning fw-bold bg-dark border-secondary" value="{{ cl.id }}" readonly disabled>
             </div>
             <div class="col-md-9">
             {% else %}
             <div class="col-12">
             {% endif %}
-              <label class="form-label text-white" for="name">Class Name <span class="text-danger">*</span></label>
-              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="name" name="name" placeholder="e.g. U12 Fundamentals (Zone Rookies)" value="{{ cl.name if is_edit else '' }}" required>
+              <label class="form-label text-white" for="name">Tên lớp <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="name" name="name" placeholder="VD lớp cơ bản U12" value="{{ cl.name if is_edit else '' }}" required>
             </div>
           </div>
 
+          {% if not is_edit or not cl.program_type %}
+          <div class="mb-3">
+            <label class="form-label" for="program_type">Chương trình</label>
+            <select class="form-select" name="program_type" id="program_type">
+              <option value="Phong trào">Phong trào</option>
+              <option value="Năng khiếu">Năng khiếu</option>
+              {% if demo_mode %}<option value="" selected>Lớp thường (dữ liệu mẫu)</option>{% endif %}
+            </select>
+          </div>
+          {% endif %}
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label text-white" for="level">Skill Level <span class="text-danger">*</span></label>
+              <label class="form-label text-white" for="level">Trình độ <span class="text-danger">*</span></label>
               <select class="form-select form-select-lg bg-dark text-white border-secondary" id="level" name="level" required>
-                <option value="Beginner" {% if is_edit and cl.level == 'Beginner' %}selected{% endif %}>Beginner (Fundamentals & Basics)</option>
-                <option value="Intermediate" {% if is_edit and cl.level == 'Intermediate' %}selected{% endif %}>Intermediate (Skill Development)</option>
-                <option value="Advanced" {% if is_edit and cl.level == 'Advanced' %}selected{% endif %}>Advanced (Elite / Competitive)</option>
+                {% if is_edit and cl.level not in ['Beginner', 'Intermediate', 'Advanced'] %}
+                <option value="{{ cl.level }}" selected>{{ cl.level|vi_label }}</option>
+                {% endif %}
+                <option value="Beginner" {% if is_edit and cl.level == 'Beginner' %}selected{% endif %}>Cơ bản</option>
+                <option value="Intermediate" {% if is_edit and cl.level == 'Intermediate' %}selected{% endif %}>Trung cấp</option>
+                <option value="Advanced" {% if is_edit and cl.level == 'Advanced' %}selected{% endif %}>Nâng cao</option>
               </select>
             </div>
             <div class="col-md-6">
-              <label class="form-label text-white" for="coach_id">Assigned Head Coach</label>
+              <label class="form-label text-white" for="coach_id">HLV phụ trách</label>
               <select class="form-select form-select-lg bg-dark text-white border-secondary" id="coach_id" name="coach_id">
-                <option value="">Unassigned</option>
+                <option value="">Chưa phân công</option>
                 {% for c in coaches %}
                 <option value="{{ c.id }}" {% if is_edit and cl.coach_id == c.id %}selected{% endif %}>
-                  {{ c.name }} ({{ c.id }}) - {{ c.specialty or 'Coach' }}
+                  {{ c.name }} ({{ c.id }}) - {{ c.specialty or 'HLV' }}
                 </option>
                 {% endfor %}
               </select>
@@ -57,45 +70,45 @@
 
           <div class="row g-3 mb-3">
             <div class="col-md-4">
-              <label class="form-label text-white" for="max_students">Max Capacity (Seats) <span class="text-danger">*</span></label>
+              <label class="form-label text-white" for="max_students">Sĩ số tối đa <span class="text-danger">*</span></label>
               <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="max_students" name="max_students" min="1" max="50" value="{{ cl.max_students if is_edit else '15' }}" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label text-white" for="tuition_fee">Course Fee <span class="text-danger">*</span></label>
-              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="tuition_fee" name="tuition_fee" min="0" step="1" placeholder="1500000" value="{{ cl.tuition_fee if is_edit else '1500000' }}" required>
+              <label class="form-label text-white" for="tuition_fee">Học phí tháng (đ) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="tuition_fee" name="tuition_fee" min="0" step="1" placeholder="1500000" value="{{ cl.tuition_fee if is_edit else '800000' }}" required>
             </div>
             <div class="col-md-4">
-              <label class="form-label text-white" for="status">Class Status</label>
+              <label class="form-label text-white" for="status">Trạng thái lớp</label>
               <select class="form-select form-select-lg bg-dark text-white border-secondary" id="status" name="status">
-                <option value="Đang mở đăng ký" {% if is_edit and cl.status == 'Đang mở đăng ký' %}selected{% endif %}>Open for Registration</option>
-                <option value="Đang học" {% if (is_edit and cl.status == 'Đang học') or not is_edit %}selected{% endif %}>In Progress</option>
-                <option value="Đã kết thúc" {% if is_edit and cl.status == 'Đã kết thúc' %}selected{% endif %}>Finished</option>
+                <option value="Đang mở đăng ký" {% if is_edit and cl.status == 'Đang mở đăng ký' %}selected{% endif %}>Đang mở đăng ký</option>
+                <option value="Đang học" {% if (is_edit and cl.status == 'Đang học') or not is_edit %}selected{% endif %}>Đang học</option>
+                <option value="Đã kết thúc" {% if is_edit and cl.status == 'Đã kết thúc' %}selected{% endif %}>Đã kết thúc</option>
               </select>
             </div>
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label class="form-label text-white" for="schedule">Weekly Schedule <span class="text-danger">*</span></label>
-              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="schedule" name="schedule" placeholder="e.g. Mon - Wed (17:30 - 19:00)" value="{{ cl.schedule if is_edit else '' }}" required>
+              <label class="form-label text-white" for="schedule">Lịch hằng tuần <span class="text-danger">*</span></label>
+              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="schedule" name="schedule" placeholder="VD thứ Hai, thứ Tư (17:30–19:00)" value="{{ cl.schedule if is_edit else '' }}">
             </div>
             <div class="col-md-6">
-              <label class="form-label text-white" for="location">Court / Location</label>
-              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="location" name="location" placeholder="e.g. Zone Arena Court 1" value="{{ cl.location if is_edit else 'Zone Arena Court 1' }}">
+              <label class="form-label text-white" for="location">Sân tập</label>
+              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="location" name="location" placeholder="VD sân 1 Zone Sport Center" value="{{ cl.location if is_edit else 'Sân 1 Zone Sport Center' }}">
             </div>
           </div>
 
           <div class="mb-4">
-            <label class="form-label text-white" for="description">Syllabus & Training Objectives</label>
-            <textarea class="form-control bg-dark text-white border-secondary" id="description" name="description" rows="3" placeholder="Learning outcomes, required basketball gear...">{{ cl.description if is_edit else '' }}</textarea>
+            <label class="form-label text-white" for="description">Nội dung và mục tiêu tập luyện</label>
+            <textarea class="form-control bg-dark text-white border-secondary" id="description" name="description" rows="3" placeholder="Mục tiêu tập luyện, dụng cụ cần mang…">{{ cl.description if is_edit else '' }}</textarea>
           </div>
 
           <div class="d-flex justify-content-between align-items-center border-top border-secondary pt-3">
-            <a href="{{ url_for('class_list') }}" class="btn btn-zone-secondary">
-              <i class="fas fa-arrow-left me-1"></i> Back to Classes
+            <a href="{{ url_for('classes.class_list') }}" class="btn btn-zone-secondary">
+              <i class="fas fa-arrow-left me-1"></i> Về danh sách lớp
             </a>
             <button type="submit" class="btn btn-zone-primary py-2 px-4">
-              <i class="fas fa-save me-1"></i> {{ 'Save Updates' if is_edit else 'Create Class' }}
+              <i class="fas fa-save me-1"></i> {{ 'Lưu thay đổi' if is_edit else 'Tạo lớp' }}
             </button>
           </div>
         </form>

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Nhóm tập - {{ cl.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
+  <h2 class="fw-bold">{{ cl.name }} — Nhóm tập</h2>
+  <a class="btn btn-zone-outline" href="{{ url_for('classes.class_detail', class_id=cl.id) }}">Về lớp học</a>
+</div>
+<div class="row g-3">
+  {% for code, name in codes.items() %}
+  {% set group = cl.groups.get(code, {}) %}
+  <div class="col-lg-4">
+    <form method="POST" class="zone-card p-3">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="group_code" value="{{ code }}">
+      <label for="coaches-{{ code }}" class="form-label fw-bold">{{ name }}</label>
+      <select id="coaches-{{ code }}" class="form-select mb-3" name="coach_ids" multiple required size="5">
+        {% for coach in coaches %}
+        <option value="{{ coach.id }}" {% if coach.id in group.get('coach_ids', []) %}selected{% endif %}>{{ coach.name }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-zone-primary">Lưu phân công</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

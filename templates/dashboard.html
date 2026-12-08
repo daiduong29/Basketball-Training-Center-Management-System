@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - ZONE SPORT CENTER{% endblock %}
+{% block title %}Tổng quan - ZONE SPORT CENTER{% endblock %}
 
 {% block content %}
 <!-- Welcome Banner -->
@@ -9,32 +9,32 @@
     <div class="col-lg-8">
       <div class="d-flex align-items-center gap-2 mb-3">
         <span class="badge bg-warning text-dark fw-bolder px-3 py-1 fs-6">
-          <i class="fas fa-basketball-ball fa-spin me-1" style="--fa-animation-duration: 6s;"></i> ZONE BASKETBALL ARENA
+          <i class="fas fa-basketball-ball fa-spin me-1" style="--fa-animation-duration: 6s;"></i> ZONE SPORT CENTER
         </span>
-        <span class="text-white fw-bold small"><i class="fas fa-signal text-success me-1"></i> ACTIVE 24/7</span>
+        <span class="text-white fw-bold small"><i class="fas fa-signal text-success me-1"></i> HOẠT ĐỘNG</span>
       </div>
       <h1 class="display-6 text-white fw-bold mb-2">
-        Basketball Training <span class="text-gold">Command Center</span>
+        Đào tạo bóng rổ <span class="text-gold">Bảng điều khiển</span>
       </h1>
       <p class="text-white fs-5 mb-0" style="max-width: 680px; text-shadow: 0 2px 4px rgba(0,0,0,0.8);">
-        Welcome back, <strong class="text-gold text-decoration-underline">{{ current_user.full_name }}</strong>! 
-        Manage students, training camps, schedules, and player development performance.
+        Xin chào, <strong class="text-gold text-decoration-underline">{{ current_user.full_name }}</strong>!
+        Quản lý học viên, lịch tập, các lớp và học phí.
       </p>
     </div>
     <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
       {% if current_user.role == 'admin' %}
       <div class="d-flex flex-column flex-sm-row flex-lg-column gap-2 justify-content-lg-end">
-        <a href="{{ url_for('student_new') }}" class="btn btn-zone-primary py-2 px-3 fs-6">
-          <i class="fas fa-user-plus fa-lg"></i> REGISTER NEW STUDENT
+        <a href="{{ url_for('students.student_new') }}" class="btn btn-zone-primary py-2 px-3 fs-6">
+          <i class="fas fa-user-plus fa-lg"></i> THÊM HỌC VIÊN
         </a>
-        <a href="{{ url_for('class_new') }}" class="btn btn-zone-outline py-2 px-3 fs-6">
-          <i class="fas fa-plus-circle fa-lg"></i> CREATE NEW CLASS
+        <a href="{{ url_for('classes.class_new') }}" class="btn btn-zone-outline py-2 px-3 fs-6">
+          <i class="fas fa-plus-circle fa-lg"></i> TẠO LỚP MỚI
         </a>
       </div>
       {% else %}
       <div class="p-3 bg-dark rounded border border-warning text-start">
-        <div class="text-gold fw-bold mb-1"><i class="fas fa-whistle me-1"></i> COACHING ASSIGNMENT:</div>
-        <div class="text-white small">Review today's class schedule and complete attendance tracking for your assigned training camps.</div>
+        <div class="text-gold fw-bold mb-1"><i class="fas fa-whistle me-1"></i> LỚP PHỤ TRÁCH</div>
+        <div class="text-white small">Xem danh sách nhóm phụ trách và tình trạng học phí.</div>
       </div>
       {% endif %}
     </div>
@@ -46,10 +46,10 @@
   <div class="col-xl-3 col-sm-6">
     <div class="stat-card">
       <div>
-        <div class="stat-label text-white">TOTAL STUDENTS</div>
+        <div class="stat-label text-white">TỔNG SỐ HỌC VIÊN</div>
         <div class="stat-value text-gold">{{ stats.total_students }}</div>
         <div class="mt-2 text-white fw-bold small">
-          <i class="fas fa-check-circle text-success me-1"></i> Active in training
+          <i class="fas fa-check-circle text-success me-1"></i> Hồ sơ học viên
         </div>
       </div>
       <div class="stat-icon">
@@ -61,10 +61,10 @@
   <div class="col-xl-3 col-sm-6">
     <div class="stat-card stat-orange">
       <div>
-        <div class="stat-label text-white">TOTAL COACHES</div>
+        <div class="stat-label text-white">TỔNG SỐ HLV</div>
         <div class="stat-value text-orange">{{ stats.total_coaches }}</div>
         <div class="mt-2 text-white fw-bold small">
-          <i class="fas fa-award text-warning me-1"></i> FIBA / VBA Certified
+          <i class="fas fa-award text-warning me-1"></i> Đội ngũ HLV
         </div>
       </div>
       <div class="stat-icon text-orange">
@@ -76,10 +76,10 @@
   <div class="col-xl-3 col-sm-6">
     <div class="stat-card stat-green">
       <div>
-        <div class="stat-label text-white">TRAINING CLASSES</div>
+        <div class="stat-label text-white">LỚP TẬP LUYỆN</div>
         <div class="stat-value text-white">{{ stats.total_classes }}</div>
         <div class="mt-2 text-white fw-bold small">
-          <i class="fas fa-basketball-ball text-warning me-1"></i> {{ stats.active_classes }} active camps
+          <i class="fas fa-basketball-ball text-warning me-1"></i> {{ stats.active_classes }} lớp đang hoạt động
         </div>
       </div>
       <div class="stat-icon text-success">
@@ -91,10 +91,10 @@
   <div class="col-xl-3 col-sm-6">
     <div class="stat-card stat-blue">
       <div>
-        <div class="stat-label text-white">TOTAL ENROLLMENTS</div>
+        <div class="stat-label text-white">TỔNG LƯỢT GHI DANH</div>
         <div class="stat-value text-white">{{ stats.total_enrollments }}</div>
         <div class="mt-2 text-white fw-bold small">
-          <i class="fas fa-clipboard-check text-info me-1"></i> Attendance: <strong class="text-gold">{{ stats.attendance_rate }}%</strong>
+          <i class="fas fa-users text-info me-1"></i> Ghi danh đang hiệu lực
         </div>
       </div>
       <div class="stat-icon text-info">
@@ -111,9 +111,9 @@
     <div class="zone-card p-3 border-success" style="background: linear-gradient(135deg, #13241d 0%, #151b24 100%);">
       <div class="d-flex align-items-center justify-content-between">
         <div>
-          <div class="text-white fw-bold small text-uppercase"><i class="fas fa-wallet text-success me-1"></i> Total Tuition Collected</div>
-          <div class="fs-3 fw-bold text-success mt-1">{{ "{:,.0f}".format(stats.total_collected) }} đ</div>
-          <div class="text-white small">Deposited to Center Fund</div>
+          <div class="text-white fw-bold small text-uppercase"><i class="fas fa-wallet text-success me-1"></i> Tổng học phí đã thu</div>
+          <div class="fs-3 fw-bold text-success mt-1">{{ stats.total_collected|vi_money }}</div>
+          <div class="text-white small">Học phí đã ghi nhận</div>
         </div>
         <div class="fs-1 text-success opacity-75">
           <i class="fas fa-circle-check"></i>
@@ -126,9 +126,9 @@
     <div class="zone-card p-3 border-danger" style="background: linear-gradient(135deg, #2b1618 0%, #151b24 100%);">
       <div class="d-flex align-items-center justify-content-between">
         <div>
-          <div class="text-white fw-bold small text-uppercase"><i class="fas fa-receipt text-danger me-1"></i> Outstanding Balance</div>
-          <div class="fs-3 fw-bold text-danger mt-1">{{ "{:,.0f}".format(stats.total_debt) }} đ</div>
-          <div class="text-white small">Pending tuition payment</div>
+          <div class="text-white fw-bold small text-uppercase"><i class="fas fa-receipt text-danger me-1"></i> Học phí còn thiếu</div>
+          <div class="fs-3 fw-bold text-danger mt-1">{{ stats.total_debt|vi_money }}</div>
+          <div class="text-white small">Học phí chưa thu đủ</div>
         </div>
         <div class="fs-1 text-danger opacity-75">
           <i class="fas fa-clock"></i>
@@ -141,9 +141,8 @@
     <div class="zone-card p-3 border-warning" style="background: linear-gradient(135deg, #261f10 0%, #151b24 100%);">
       <div class="d-flex align-items-center justify-content-between">
         <div>
-          <div class="text-white fw-bold small text-uppercase"><i class="fas fa-fire text-warning me-1"></i> Overall Attendance Rate</div>
-          <div class="fs-3 fw-bold text-gold mt-1">{{ stats.attendance_rate }}%</div>
-          <div class="text-white small">Consistent training participation</div>
+          <div class="text-white fw-bold small text-uppercase">Tổng học phí phải thu</div>
+          <div class="fs-3 fw-bold text-gold mt-1">{{ (stats.total_collected + stats.total_debt)|vi_money }}</div>
         </div>
         <div class="fs-1 text-gold opacity-75">
           <i class="fas fa-chart-line"></i>
@@ -161,9 +160,9 @@
     <div class="zone-card h-100">
       <div class="zone-card-header">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-chart-bar text-gold me-2"></i> STUDENT ENROLLMENT BY CLASS
+          <i class="fas fa-chart-bar text-gold me-2"></i> SĨ SỐ THEO LỚP
         </h5>
-        <span class="badge bg-warning text-dark fw-bold">Live Data</span>
+        <span class="badge bg-warning text-dark fw-bold">Dữ liệu hiện tại</span>
       </div>
       <div class="zone-card-body">
         <div style="height: 310px; position: relative;">
@@ -178,7 +177,7 @@
     <div class="zone-card h-100">
       <div class="zone-card-header">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-chart-pie text-orange me-2"></i> LEVEL DISTRIBUTION
+          <i class="fas fa-chart-pie text-orange me-2"></i> PHÂN BỐ TRÌNH ĐỘ
         </h5>
       </div>
       <div class="zone-card-body d-flex flex-column justify-content-center align-items-center">
@@ -187,15 +186,15 @@
         </div>
         <div class="mt-3 w-100">
           <div class="d-flex justify-content-between text-white border-bottom border-secondary py-2">
-            <span><i class="fas fa-square text-success me-2"></i> <strong>Beginner</strong> (Fundamentals)</span>
+            <span><i class="fas fa-square text-success me-2"></i> <strong>Cơ bản</strong> (Nền tảng)</span>
             <span class="fw-bold text-success fs-6" id="lvl-beginner-cnt">0</span>
           </div>
           <div class="d-flex justify-content-between text-white border-bottom border-secondary py-2">
-            <span><i class="fas fa-square text-warning me-2"></i> <strong>Intermediate</strong> (Development)</span>
+            <span><i class="fas fa-square text-warning me-2"></i> <strong>Trung cấp</strong> (Phát triển)</span>
             <span class="fw-bold text-warning fs-6" id="lvl-intermediate-cnt">0</span>
           </div>
           <div class="d-flex justify-content-between text-white py-2">
-            <span><i class="fas fa-square text-danger me-2"></i> <strong>Advanced</strong> (Competitive)</span>
+            <span><i class="fas fa-square text-danger me-2"></i> <strong>Nâng cao</strong> (Thi đấu)</span>
             <span class="fw-bold text-danger fs-6" id="lvl-advanced-cnt">0</span>
           </div>
         </div>
@@ -211,20 +210,20 @@
     <div class="zone-card h-100">
       <div class="zone-card-header">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-user-graduate text-gold me-2"></i> RECENTLY JOINED STUDENTS
+          <i class="fas fa-user-graduate text-gold me-2"></i> HỌC VIÊN MỚI
         </h5>
-        <a href="{{ url_for('student_list') }}" class="btn btn-sm btn-zone-outline">View All</a>
+        <a href="{{ url_for('students.student_list') }}" class="btn btn-sm btn-zone-outline">Xem tất cả</a>
       </div>
       <div class="table-responsive">
         <table class="table table-zone align-middle">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Full Name</th>
-              <th>Gender</th>
-              <th>Phone</th>
-              <th>Join Date</th>
-              <th class="text-center">Action</th>
+              <th>Mã</th>
+              <th>Họ và tên</th>
+              <th>Giới tính</th>
+              <th>SĐT liên lạc</th>
+              <th>Ngày đăng ký</th>
+              <th class="text-center">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -232,22 +231,22 @@
             <tr>
               <td><span class="badge-id">{{ s.id }}</span></td>
               <td class="fw-bold">
-                <a href="{{ url_for('student_detail', student_id=s.id) }}" class="text-gold text-decoration-none hover-gold">
+                <a href="{{ url_for('students.student_detail', student_id=s.id) }}" class="text-gold text-decoration-none hover-gold">
                   {{ s.name }}
                 </a>
               </td>
-              <td><span class="text-white">{{ s.gender }}</span></td>
+              <td><span class="text-white">{{ s.gender|vi_label }}</span></td>
               <td><span class="text-white fw-bold">{{ s.phone }}</span></td>
-              <td><span class="text-white small">{{ s.created_date }}</span></td>
+              <td><span class="text-white small">{{ s.created_date|vi_date }}</span></td>
               <td class="text-center">
-                <a href="{{ url_for('student_detail', student_id=s.id) }}" class="btn btn-sm btn-zone-outline py-0 px-2" title="View Profile">
+                <a href="{{ url_for('students.student_detail', student_id=s.id) }}" class="btn btn-sm btn-zone-outline py-0 px-2" title="Xem hồ sơ">
                   <i class="fas fa-eye"></i>
                 </a>
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="6" class="text-center py-4 text-white">No students registered yet</td>
+              <td colspan="6" class="text-center py-4 text-white">Chưa có học viên</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -261,52 +260,52 @@
     <div class="zone-card h-100">
       <div class="zone-card-header">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-basketball-ball text-orange me-2"></i> CLASS CAPACITY STATUS
+          <i class="fas fa-basketball-ball text-orange me-2"></i> SĨ SỐ CÁC LỚP
         </h5>
-        <a href="{{ url_for('class_list') }}" class="btn btn-sm btn-zone-outline">View All</a>
+        <a href="{{ url_for('classes.class_list') }}" class="btn btn-sm btn-zone-outline">Xem tất cả</a>
       </div>
       <div class="table-responsive">
         <table class="table table-zone align-middle">
           <thead>
             <tr>
-              <th>Class Name</th>
-              <th>Level</th>
-              <th>Roster</th>
-              <th>Capacity</th>
-              <th>Status</th>
+              <th>Tên lớp</th>
+              <th>Trình độ</th>
+              <th>Danh sách lớp</th>
+              <th>Sĩ số</th>
+              <th>Trạng thái</th>
             </tr>
           </thead>
           <tbody>
             {% for cl in stats.class_stats %}
             <tr>
               <td class="fw-bold">
-                <a href="{{ url_for('class_detail', class_id=cl.id) }}" class="text-gold text-decoration-none hover-gold">
+                <a href="{{ url_for('classes.class_detail', class_id=cl.id) }}" class="text-gold text-decoration-none hover-gold">
                   {{ cl.name }}
                 </a>
               </td>
               <td>
-                <span class="badge-level {{ cl.level }}">{{ cl.level }}</span>
+                <span class="badge-level {{ cl.level }}">{{ cl.level|vi_label }}</span>
               </td>
               <td class="text-white fw-bold">
-                <span class="text-gold fs-6">{{ cl.count }}</span> / {{ cl.max }} Players
+                <span class="text-gold fs-6">{{ cl.count }}</span> / {{ cl.max }} Học viên
               </td>
               <td style="min-width: 130px;">
                 <div class="progress progress-zone mb-1">
                   <div class="progress-bar progress-bar-zone" role="progressbar" style="width: {{ cl.fill }}%;"></div>
                 </div>
-                <div class="text-white fw-bold" style="font-size: 0.8rem;">{{ cl.fill }}% full</div>
+                <div class="text-white fw-bold" style="font-size: 0.8rem;">{{ cl.fill }}% lấp đầy</div>
               </td>
               <td>
                 {% if cl.count >= cl.max %}
-                  <span class="badge bg-danger fs-7">Full</span>
+                  <span class="badge bg-danger fs-7">Đã đầy</span>
                 {% else %}
-                  <span class="badge bg-success fs-7">Available</span>
+                  <span class="badge bg-success fs-7">Còn chỗ</span>
                 {% endif %}
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="5" class="text-center py-4 text-white">No classes available</td>
+              <td colspan="5" class="text-center py-4 text-white">Chưa có lớp</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -333,7 +332,7 @@
       labels: labels,
       datasets: [
         {
-          label: 'Enrolled Students',
+          label: 'Học viên ghi danh',
           data: counts,
           backgroundColor: '#ffc107',
           borderColor: '#ffd54f',
@@ -341,7 +340,7 @@
           borderRadius: 6
         },
         {
-          label: 'Max Capacity',
+          label: 'Sĩ số tối đa',
           data: maxes,
           backgroundColor: 'rgba(255, 94, 0, 0.25)',
           borderColor: '#ff5e00',
@@ -387,15 +386,15 @@
     else if (c.level === 'Advanced') advanced += c.count;
   });
 
-  document.getElementById('lvl-beginner-cnt').innerText = beginner + ' Students';
-  document.getElementById('lvl-intermediate-cnt').innerText = intermediate + ' Students';
-  document.getElementById('lvl-advanced-cnt').innerText = advanced + ' Students';
+  document.getElementById('lvl-beginner-cnt').innerText = beginner + ' học viên';
+  document.getElementById('lvl-intermediate-cnt').innerText = intermediate + ' học viên';
+  document.getElementById('lvl-advanced-cnt').innerText = advanced + ' học viên';
 
   const ctxPie = document.getElementById('levelDistributionChart').getContext('2d');
   new Chart(ctxPie, {
     type: 'doughnut',
     data: {
-      labels: ['Beginner', 'Intermediate', 'Advanced'],
+      labels: ['Cơ bản', 'Trung cấp', 'Nâng cao'],
       datasets: [{
         data: [beginner || 1, intermediate || 1, advanced || 1],
         backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],

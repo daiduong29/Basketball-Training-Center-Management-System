@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="vi" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - ZONE SPORT CENTER</title>
+  <title>Đăng nhập - ZONE SPORT CENTER</title>
   
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,18 +70,18 @@
 
   <div class="login-container">
     <div class="text-center mb-4">
-      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="ZONE Logo" height="115" class="logo-glow mb-2">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo Zone Sport Center" height="115" class="logo-glow mb-2">
       <h1 class="text-gold fw-bold mb-0 display-6" style="letter-spacing: 1px; text-shadow: 0 2px 10px rgba(255,193,7,0.4);">
         ZONE SPORT CENTER
       </h1>
       <p class="text-white fw-bold small text-uppercase" style="letter-spacing: 1.5px;">
-        <i class="fas fa-basketball-ball text-orange me-1"></i> Basketball Training Management System
+        <i class="fas fa-basketball-ball text-orange me-1"></i> Hệ thống quản lý đào tạo bóng rổ
       </p>
     </div>
 
     <div class="login-card">
       <h3 class="text-white text-center mb-4 fw-bold">
-        <i class="fas fa-lock text-gold me-2"></i> System Sign In
+        <i class="fas fa-lock text-gold me-2"></i> Đăng nhập hệ thống
       </h3>
 
       {% with messages = get_flashed_messages(with_categories=true) %}
@@ -96,21 +96,21 @@
         {% endif %}
       {% endwith %}
 
-      <form method="POST" action="{{ url_for('login') }}">
+      <form method="POST" action="{{ url_for('accounts.login') }}">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
           <label class="form-label text-white fw-bold" for="username">
-            <i class="fas fa-user text-gold me-1"></i> USERNAME
+            <i class="fas fa-user text-gold me-1"></i> TÊN ĐĂNG NHẬP
           </label>
-          <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="username" name="username" placeholder="Enter username (admin or coach_nam)" required autofocus>
+          <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="username" name="username" placeholder="Nhập tên đăng nhập" required autofocus>
         </div>
 
         <div class="mb-4">
           <label class="form-label text-white fw-bold" for="password">
-            <i class="fas fa-key text-gold me-1"></i> PASSWORD
+            <i class="fas fa-key text-gold me-1"></i> MẬT KHẨU
           </label>
           <div class="input-group input-group-lg">
-            <input type="password" class="form-control bg-dark text-white border-secondary" id="password" name="password" placeholder="Enter your password" required>
+            <input type="password" class="form-control bg-dark text-white border-secondary" id="password" name="password" placeholder="Nhập mật khẩu" required>
             <button class="btn btn-outline-secondary text-gold" type="button" id="togglePassword">
               <i class="fas fa-eye" id="toggleIcon"></i>
             </button>
@@ -118,45 +118,47 @@
         </div>
 
         <button type="submit" class="btn btn-zone-primary w-100 py-3 fs-5 mb-4 justify-content-center">
-          <i class="fas fa-sign-in-alt fa-lg me-2"></i> SIGN IN TO ARENA
+          <i class="fas fa-sign-in-alt fa-lg me-2"></i> ĐĂNG NHẬP
         </button>
       </form>
 
+      {% if demo_mode %}
       <!-- Quick demo accounts helper -->
       <div class="border-top border-secondary pt-3 mt-2">
         <div class="text-white small text-center mb-3 fw-bold text-uppercase" style="letter-spacing: 1px;">
-          <i class="fas fa-bolt text-warning me-1"></i> DEMO ACCOUNTS (CLICK TO AUTO-FILL):
+          <i class="fas fa-bolt text-warning me-1"></i> TÀI KHOẢN MẪU (BẤM ĐỂ TỰ ĐIỀN)
         </div>
         <div class="d-flex flex-column gap-2">
           <div class="quick-pill d-flex justify-content-between align-items-center" onclick="fillLogin('admin', 'admin123')">
             <div>
-              <span class="badge bg-warning text-dark fw-bold me-2 px-2 py-1">ADMINISTRATOR</span>
+              <span class="badge bg-warning text-dark fw-bold me-2 px-2 py-1">QUẢN TRỊ VIÊN</span>
               <strong class="text-white fs-6">admin</strong>
             </div>
-            <span class="text-gold fw-bold">Pass: <code class="text-warning">admin123</code></span>
+            <span class="text-gold fw-bold">Mật khẩu <code class="text-warning">admin123</code></span>
           </div>
 
           <div class="quick-pill d-flex justify-content-between align-items-center" onclick="fillLogin('coach_nam', 'coach123')">
             <div>
-              <span class="badge bg-danger text-white fw-bold me-2 px-2 py-1">COACH</span>
+              <span class="badge bg-danger text-white fw-bold me-2 px-2 py-1">HLV</span>
               <strong class="text-white fs-6">coach_nam</strong>
             </div>
-            <span class="text-gold fw-bold">Pass: <code class="text-warning">coach123</code></span>
+            <span class="text-gold fw-bold">Mật khẩu <code class="text-warning">coach123</code></span>
           </div>
 
           <div class="quick-pill d-flex justify-content-between align-items-center" onclick="fillLogin('coach_hoang', 'coach123')">
             <div>
-              <span class="badge bg-danger text-white fw-bold me-2 px-2 py-1">COACH</span>
+              <span class="badge bg-danger text-white fw-bold me-2 px-2 py-1">HLV</span>
               <strong class="text-white fs-6">coach_hoang</strong>
             </div>
-            <span class="text-gold fw-bold">Pass: <code class="text-warning">coach123</code></span>
+            <span class="text-gold fw-bold">Mật khẩu <code class="text-warning">coach123</code></span>
           </div>
         </div>
       </div>
+      {% endif %}
     </div>
 
     <div class="text-center mt-4 text-white small fw-bold">
-      ZONE SPORT CENTER &bull; Basketball Management &bull; In-Memory / JSON Persistent Storage
+      ZONE SPORT CENTER · Quản lý trung tâm bóng rổ
     </div>
   </div>
 

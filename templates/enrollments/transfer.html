@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Chuyển nhóm tập{% endblock %}
+{% block content %}
+<form method="POST" class="zone-card p-4">
+  <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+  <h2 class="fw-bold">Chuyển nhóm tập</h2>
+  <p>{{ enrollment.student_name }} · {{ enrollment.class_name }}</p>
+  <label for="new-group" class="form-label">Nhóm chuyển đến</label>
+  <select id="new-group" class="form-select mb-3" name="group_code" required>
+    {% for code, group in groups.items() %}
+    <option value="{{ code }}" {% if code == enrollment.group_code %}selected{% endif %}>
+      {{ group.name }} · {{ group.coach_names|join(', ') }}
+    </option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-zone-primary">Xác nhận chuyển nhóm</button>
+  <a class="btn btn-zone-outline" href="{{ url_for('classes.class_detail', class_id=enrollment.class_id) }}">Hủy</a>
+</form>
+{% endblock %}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ status }} · Zone Sport Center</title>
+  <style>
+    body { margin: 0; background: #090b0e; color: #f8fafc; font: 1rem system-ui, sans-serif; }
+    main { max-width: 38rem; margin: 12vh auto; padding: 2rem; }
+    a, h1 { color: #ffb703; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{ status }}</h1>
+    <p>{{ message }}</p>
+    <a href="{{ url_for('dashboard.dashboard') }}">Về trang tổng quan</a>
+  </main>
+</body>
+</html>

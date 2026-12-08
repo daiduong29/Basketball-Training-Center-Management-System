@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Thêm học viên vào danh sách lớp{% endblock %}
+{% macro group_select(id) %}
+  {% if groups %}
+  <div class="mb-3">
+    <label for="{{ id }}" class="form-label">Nhóm tập</label>
+    <select id="{{ id }}" name="group_code" class="form-select" required>
+      <option value="">Chọn nhóm phụ trách</option>
+      {% for code, group in groups.items() %}
+      <option value="{{ code }}" {% if selected_group == code or groups|length == 1 %}selected{% endif %}>{{ group.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
+{% endmacro %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h2 class="fw-bold mb-0">Thêm học viên vào {{ cl.name }}</h2>
+  <a href="{{ url_for('classes.class_detail', class_id=cl.id) }}" class="btn btn-zone-outline">Về lớp học</a>
+</div>
+{% if cl.available_slots <= 0 %}
+<p class="alert alert-warning">Lớp này đã đủ sĩ số.</p>
+{% else %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="POST" class="zone-card p-4">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="mode" value="new">
+      <h5 class="fw-bold mb-3">Thêm học viên mới</h5>
+      <div class="mb-3">
+        <label class="form-label" for="coach-student-name">Họ và tên</label>
+        <input class="form-control" id="coach-student-name" name="name" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="coach-student-phone">SĐT liên lạc</label>
+        <input class="form-control" type="tel" id="coach-student-phone" name="phone" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="coach-student-gender">Giới tính</label>
+        <select id="coach-student-gender" name="gender" class="form-select" required>
+          <option value="">Chọn giới tính</option>
+          {% for gender in ['Male', 'Female', 'Other'] %}<option value="{{ gender }}">{{ gender|vi_label }}</option>{% endfor %}
+        </select>
+      </div>
+      {{ group_select('new-student-group') }}
+      <div class="mb-3">
+        <label class="form-label" for="coach-student-note">Ghi chú</label>
+        <textarea class="form-control" id="coach-student-note" name="note" rows="2"></textarea>
+      </div>
+      <button class="btn btn-zone-primary">Tạo hồ sơ và ghi danh</button>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <form method="POST" class="zone-card p-4">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="mode" value="existing">
+      <h5 class="fw-bold mb-3">Ghi danh học viên đã có hồ sơ</h5>
+      <div class="mb-3">
+        <label class="form-label" for="existing-student-id">Mã học viên</label>
+        <input class="form-control" id="existing-student-id" name="student_id" placeholder="HV001" aria-describedby="existing-student-help" required>
+        <div id="existing-student-help" class="form-text">Nhập mã học viên từng ghi danh vào nhóm bạn phụ trách. Với hồ sơ khác, nhờ quản trị viên ghi danh.</div>
+      </div>
+      {{ group_select('existing-student-group') }}
+      <button class="btn btn-zone-primary">Ghi danh</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
