@@ -1,9 +1,45 @@
 from collections import Counter
 
-from .classes import class_level
+from .classes import class_level, schedule_weekdays
 
 
 class ReportingOperations:
+    def get_coach_overview(self, coach_id, today):
+        if not coach_id:
+            return [], []
+
+        day = today.isoformat()
+        billing_month = day[:7] + "-01"
+        payments = {(row["class_id"], row["student_id"]): row for row in self.data["payments"]
+                    if self.payment_month(row) == billing_month}
+        scheduled, assigned = [], []
+        for cls in self.get_all_classes(coach_id=coach_id):
+            if cls.get("status") in ("Đã kết thúc", "Finished"):
+                continue
+            class_id = cls["id"]
+            roster = self._class_roster_enrollments(cls, self._active_class_enrollments(class_id), coach_id)
+            groups = [group["name"] for group in cls.get("coach_groups", []) if coach_id in group["coach_ids"]]
+            totals = Counter()
+            for enrollment in roster:
+                if (enrollment.get("enroll_date") or "") > day:
+                    continue
+                payment = payments.get((class_id, enrollment["student_id"]))
+                if payment is None:
+                    totals["no_charge"] += 1
+                elif payment["paid_amount"] < payment["amount"]:
+                    totals["unpaid"] += 1
+
+            item = {"id": class_id, "name": cls["name"], "groups": groups, "unpaid": totals["unpaid"],
+                    "no_charge": totals["no_charge"], "schedule": cls.get("schedule") or "",
+                    "time": cls.get("training_time") or ""}
+            assigned.append(item)
+            if today.weekday() in schedule_weekdays(item["schedule"]):
+                attendance = self.attendance_roster(cls, day, coach_id)
+                scheduled.append({**item, "marked": sum(bool(row["status"]) for row in attendance),
+                                  "roster_count": len(attendance)})
+
+        return sorted(scheduled, key=lambda row: (not row["time"], row["time"], row["name"])), assigned
+
     def reporting_students(self, include_samples=False):
         return [student for student in self.data["students"] if include_samples or not student.get("is_sample")]
 

@@ -1,8 +1,28 @@
 import copy
+import re
 
 
 GROUP_NAMES = {"small": "Nhỏ", "medium": "Trung", "large": "Lớn"}
 CLASS_LEVELS = {"basic": "Cơ bản", "talent": "Năng khiếu"}
+WEEKDAY_NAMES = ("hai", "ba", "tư", "năm", "sáu", "bảy")
+SCHEDULE_DAY = re.compile(
+    r"(?<!\w)(?:th[ứu]\s*(hai|ba|tư|tu|năm|nam|sáu|sau|bảy|bay|[2-7])"
+    r"|t([2-7])|(chủ\s*nhật|chu\s*nhat|cn))(?!\w)"
+)
+
+
+def schedule_weekdays(schedule):
+    aliases = {"tu": "tư", "nam": "năm", "sau": "sáu", "bay": "bảy"}
+    days = set()
+    for name, number, sunday in SCHEDULE_DAY.findall(schedule.casefold()):
+        day = name or number
+        if sunday:
+            days.add(6)
+        elif day.isdigit():
+            days.add(int(day) - 2)
+        else:
+            days.add(WEEKDAY_NAMES.index(aliases.get(day, day)))
+    return days
 
 
 def class_level(cl):

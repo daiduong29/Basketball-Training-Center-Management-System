@@ -1,6 +1,6 @@
 from datetime import date
 
-from flask import Blueprint, abort, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, g, render_template, request
 
 from ..web import admin_required, db, login_required
 
@@ -12,7 +12,10 @@ bp = Blueprint("dashboard", __name__)
 @login_required
 def dashboard():
     if g.user["role"] == "coach":
-        return redirect(url_for("classes.class_list"))
+        today = date.today()
+        scheduled, assigned = db.get_coach_overview(g.user.get("coach_id"), today)
+        return render_template("coach_today.html", today=today.isoformat(), scheduled=scheduled, assigned=assigned,
+                               billing_month=today.isoformat()[:7], active_page="dashboard")
     include_samples = db.is_demo or request.args.get("samples") == "1"
     return render_template("dashboard.html", stats=db.get_dashboard_summary(include_samples),
                            include_samples=include_samples, active_page="dashboard")

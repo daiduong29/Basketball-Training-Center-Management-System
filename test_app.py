@@ -350,6 +350,32 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         for path in ("/classes/LH003", "/coaches", "/enrollments", "/students/HV001"):
             self.assertEqual(self.client.get(path).status_code, 403)
 
+    def test_coach_today_uses_only_assigned_roster_and_the_current_month(self):
+        cls = self.set_up_grouped_class()
+        today = date(2026, 12, 14)
+        cls["schedule"] = "Chiều T2–T4"
+        own, other, *_ = [row for row in self.db.data["enrollments"] if row["class_id"] == "LH001"]
+        own.update(group_code="small")
+        other.update(group_code="large")
+        self.db.data["attendances"] = [
+            {"class_id": "LH001", "student_id": own["student_id"], "date": today.isoformat(), "group_code": "small", "status": "Có mặt"},
+            {"class_id": "LH001", "student_id": other["student_id"], "date": today.isoformat(), "group_code": "large", "status": "Vắng có phép"},
+        ]
+        self.db.data["payments"] = [
+            {"class_id": "LH001", "student_id": own["student_id"], "billing_month": "2026-11-01", "amount": 500000, "paid_amount": 500000},
+            {"class_id": "LH001", "student_id": other["student_id"], "billing_month": "2026-12-01", "amount": 500000, "paid_amount": 0},
+        ]
+        scheduled, assigned = self.db.get_coach_overview("HLV001", today)
+        row = next(row for row in scheduled if row["id"] == "LH001")
+        self.assertEqual((row["groups"], row["marked"], row["roster_count"], row["unpaid"], row["no_charge"]),
+                         (["Nhỏ"], 1, 1, 0, 1))
+        self.assertNotIn("LH003", [row["id"] for row in assigned])
+        self.assertNotIn("LH001", [row["id"] for row in self.db.get_coach_overview("HLV001", today + timedelta(days=1))[0]])
+        html = self.login("coach_nam", "coach123").get_data(as_text=True)
+        self.assertIn("Lớp dạy hôm nay", html)
+        self.assertIn("logout-confirmation", html)
+        self.assertEqual(html.count('action="/logout"'), 1)
+
     def test_coach_roster_is_filtered_by_training_group(self):
         cl = self.set_up_grouped_class()
         enrollments = [row for row in self.db.data["enrollments"] if row["class_id"] == "LH001"]

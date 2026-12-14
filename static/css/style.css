@@ -919,3 +919,17 @@ a.hover-gold:hover {
     padding: 1.2rem 1rem;
   }
 }
+.logout-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(28rem, calc(100% - 2rem));
+  height: fit-content;
+  overflow: auto;
+  padding: 0;
+  color: var(--text-light);
+}
+
+.logout-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}

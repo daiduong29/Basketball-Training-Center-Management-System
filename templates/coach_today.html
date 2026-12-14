@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Hôm nay - Zone Sport Center{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/class-detail.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Hôm nay</h1>
+    <time datetime="{{ today }}" class="text-muted">{{ today|vi_date }}</time>
+  </div>
+  <a class="btn btn-zone-secondary" href="{{ url_for('classes.class_list') }}">Lớp phụ trách</a>
+</div>
+
+<section class="mb-4" aria-labelledby="today-classes">
+  <h2 id="today-classes" class="h5 mb-3"><i class="far fa-calendar text-gold me-2" aria-hidden="true"></i>Lớp dạy hôm nay</h2>
+  <div class="row g-3">
+    {% for cls in scheduled %}
+    <div class="col-xl-6">
+      <article class="zone-card p-3 p-md-4 h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <h3 class="h5 mb-1">{{ cls.name }}</h3>
+            <div class="text-muted small">{{ cls.schedule }}</div>
+          </div>
+          {% if cls.time %}<span class="badge bg-warning text-dark">{{ cls.time }}</span>{% endif %}
+        </div>
+        <p class="text-muted small">{% if cls.groups %}Nhóm {{ cls.groups|join(', ') }}{% else %}Cả lớp{% endif %}</p>
+        {% if cls.roster_count %}
+        <div class="d-flex justify-content-between gap-2 mb-1">
+          <label class="small" for="attendance-progress-{{ cls.id }}">Tiến độ điểm danh</label>
+          <span class="small text-gold fw-semibold">{{ cls.marked }}/{{ cls.roster_count }} học viên</span>
+        </div>
+        <progress class="class-overview__capacity w-100" id="attendance-progress-{{ cls.id }}" value="{{ cls.marked }}" max="{{ cls.roster_count }}">{{ cls.marked }}/{{ cls.roster_count }}</progress>
+        {% else %}
+        <p class="small text-muted">Chưa có học viên cần điểm danh.</p>
+        {% endif %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <a class="btn btn-zone-primary btn-sm" href="{{ url_for('attendance.attendance_view', class_id=cls.id, date=today) }}">
+            {{ 'Xem điểm danh' if cls.roster_count and cls.marked == cls.roster_count else 'Điểm danh' }}
+          </a>
+          <a class="btn btn-zone-secondary btn-sm" href="{{ url_for('classes.class_detail', class_id=cls.id, _anchor='class-roster-heading') }}">Mở danh sách</a>
+        </div>
+      </article>
+    </div>
+    {% else %}
+    <div class="col"><div class="zone-card p-3 p-md-4 text-muted">{{ 'Chưa có lớp nào được xếp lịch hôm nay.' if assigned else 'Bạn chưa được phân công lớp.' }}</div></div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if assigned %}
+<section class="zone-card" aria-labelledby="today-tuition">
+  <div class="zone-card-header flex-wrap gap-2">
+    <h2 id="today-tuition" class="h5 mb-0"><i class="fas fa-receipt text-gold me-2" aria-hidden="true"></i>Học phí tháng {{ billing_month[5:]|int }}/{{ billing_month[:4] }}</h2>
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for cls in assigned %}
+    <li class="list-group-item bg-transparent text-white border-secondary px-3 px-md-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <h3 class="h6 mb-1">{{ cls.name }}</h3>
+        {% if cls.groups %}<div class="text-muted small">Nhóm {{ cls.groups|join(', ') }}</div>{% endif %}
+        <div class="small text-muted mt-1">{{ cls.unpaid }} chưa đóng đủ · {{ cls.no_charge }} chưa lập học phí</div>
+      </div>
+      <a class="btn btn-zone-secondary btn-sm" href="{{ url_for('classes.class_detail', class_id=cls.id, month=billing_month, _anchor='class-roster-heading') }}" aria-label="Xem học phí {{ cls.name }}">Xem học phí</a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
