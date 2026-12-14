@@ -95,7 +95,7 @@
             </div>
             <div class="col-md-6">
               <label class="form-label text-white" for="tuition_fee">Học phí tháng (đ) <span class="text-danger">*</span></label>
-              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="tuition_fee" name="tuition_fee" min="0" step="1" placeholder="1500000" value="{{ request.form.get('tuition_fee', cl.tuition_fee if is_edit else '800000') }}" required>
+              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="tuition_fee" name="tuition_fee" min="0" step="1" value="{{ request.form.get('tuition_fee', cl.tuition_fee if is_edit else (800000 if selected_program == 'Năng khiếu' else 500000)) }}" required>
             </div>
           </div>
 
@@ -134,7 +134,13 @@
 {% if not is_edit %}
 <script>
   const programSelector = document.getElementById('program_type');
+  const tuitionInput = document.getElementById('tuition_fee');
+  const defaultTuition = (program) => program === 'Năng khiếu' ? '800000' : '500000';
+  let previousDefault = defaultTuition(programSelector.value);
   programSelector.addEventListener('change', () => {
+    const nextDefault = defaultTuition(programSelector.value);
+    if (tuitionInput.value === previousDefault) tuitionInput.value = nextDefault;
+    previousDefault = nextDefault;
     const hasGroups = programSelector.value === 'Phong trào';
     document.querySelectorAll('[data-optional-coach]').forEach((slot) => {
       slot.hidden = !hasGroups;

@@ -14,7 +14,7 @@ Zone Sport Center is an internal web app that replaces the center's Excel workbo
 
 Open **Lớp học** to see schedules, roster counts, and coach assignments by group. Add students from the class details page. In **Điểm danh**, choose a class and date. Coaches can mark students as **Có mặt**, **Vắng có phép**, or **Vắng không phép**. Saved attendance keeps the student's group at the time it was recorded.
 
-Tuition is tracked per student, class, and billing month. The receipt date records when the center received the payment and can fall in a different month.
+Tuition is tracked per student, class, and billing month. The standard monthly rates are VND 500,000 for recreational classes and VND 800,000 for talent classes. The receipt date records when the center received the payment and can fall in a different month.
 
 ## Run locally
 
@@ -37,9 +37,8 @@ Remove the override in the same terminal with `Remove-Item Env:ZONE_DATA_FILE` b
 ## Connect Supabase
 
 1. Copy `.env.example` to `.env`. Set `DATABASE_URL` to your project's PostgreSQL connection string with `sslmode=require`, and set `ZONE_SECRET_KEY` to a long random value. Keep `.env` private. Flask connects directly to PostgreSQL and uses the `zone_sport_center` schema.
-2. On a fresh database, apply the SQL files in [supabase/migrations/](supabase/migrations/) in filename order. For an existing database, apply only the migrations that have yet to run. The latest migrations add class training times, normalize class levels, store class-specific coach lists, and retain group information in attendance records.
-3. To populate a fresh demo database on Supabase, optionally apply [supabase/seed.sql](supabase/seed.sql) after the migrations. It adds sample records for classes, coaches, students, and tuition.
-4. From the project root, verify the connection and create the first administrator on a fresh database. The account command prompts for the username, full name, and a password of at least 12 characters. Administrators can then create coach login accounts from the coach profiles in the app.
+2. On a fresh database, apply the SQL files in [supabase/migrations/](supabase/migrations/) in filename order. For an existing database, apply only the migrations that have yet to run.
+3. From the project root, verify the connection and create the first administrator on a fresh database. The account command prompts for the username, full name, and a password of at least 12 characters. Administrators can then create coach login accounts and enter operational records in the app. Use the local JSON demo for sample records.
 
 ```powershell
 python -m flask --app app check-db
@@ -58,7 +57,7 @@ python -m flask --app app create-account
 | [`zone_center/postgres.py`](zone_center/postgres.py) | PostgreSQL reads and transactional writes |
 | [`zone_center/store.py`](zone_center/store.py) | Local JSON demo storage |
 | [`templates/`](templates/) and [`static/`](static/) | Server-rendered pages, styles, and calendar controls |
-| [`supabase/`](supabase/) | Schema migrations and optional sample data |
+| [`supabase/`](supabase/) | Database migrations |
 
 ## Tests
 
