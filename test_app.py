@@ -369,6 +369,11 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         row = next(row for row in scheduled if row["id"] == "LH001")
         self.assertEqual((row["groups"], row["marked"], row["roster_count"], row["unpaid"], row["no_charge"]),
                          (["Nhỏ"], 1, 1, 0, 1))
+        self.assertEqual(row["paid"], 0)
+        self.db.data["payments"][0]["billing_month"] = "2026-12-01"
+        _, updated = self.db.get_coach_overview("HLV001", today)
+        updated_row = next(row for row in updated if row["id"] == "LH001")
+        self.assertEqual((updated_row["paid"], updated_row["unpaid"], updated_row["no_charge"]), (1, 0, 0))
         self.assertNotIn("LH003", [row["id"] for row in assigned])
         self.assertNotIn("LH001", [row["id"] for row in self.db.get_coach_overview("HLV001", today + timedelta(days=1))[0]])
         html = self.login("coach_nam", "coach123").get_data(as_text=True)

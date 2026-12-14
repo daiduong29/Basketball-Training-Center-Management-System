@@ -26,10 +26,11 @@ class ReportingOperations:
                 payment = payments.get((class_id, enrollment["student_id"]))
                 if payment is None:
                     totals["no_charge"] += 1
-                elif payment["paid_amount"] < payment["amount"]:
-                    totals["unpaid"] += 1
+                else:
+                    status = self.payment_status(payment["amount"], payment["paid_amount"])
+                    totals["paid" if status == "Đã thanh toán" else "unpaid"] += 1
 
-            item = {"id": class_id, "name": cls["name"], "groups": groups, "unpaid": totals["unpaid"],
+            item = {"id": class_id, "name": cls["name"], "groups": groups, "paid": totals["paid"], "unpaid": totals["unpaid"],
                     "no_charge": totals["no_charge"], "schedule": cls.get("schedule") or "",
                     "time": cls.get("training_time") or ""}
             assigned.append(item)
