@@ -44,8 +44,11 @@ def payment_list():
     if not valid_month(month):
         abort(400, "Tháng học phí không hợp lệ.")
     class_id = request.args.get("class_id", "")
+    include_samples = db.is_demo or request.args.get("samples") == "1"
+    student_ids = {student["id"] for student in db.reporting_students(include_samples)}
 
-    all_payments = db.get_all_payments(billing_month=month + "-01")
+    all_payments = [payment for payment in db.get_all_payments(billing_month=month + "-01")
+                    if payment["student_id"] in student_ids]
     if class_id:
         all_payments = [p for p in all_payments if p["class_id"] == class_id]
     payments = [
@@ -66,7 +69,7 @@ def payment_list():
                            total_collected=total_collected, total_debt=total_debt, total_receivable=total_receivable,
                            paid_count=paid_count, unpaid_count=unpaid_count, collection_rate=collection_rate,
                            billing_month=month, selected_class_id=class_id, classes=db.get_all_classes(),
-                           active_page="payments")
+                           include_samples=include_samples, active_page="payments")
 
 
 @bp.route("/payments/record", methods=["GET", "POST"])
@@ -131,4 +134,4 @@ def payment_update(payment_id):
             flash(f"Đã cập nhật khoản học phí {payment_id}.", "success")
         else:
             flash("Không tìm thấy khoản học phí.", "danger")
-    return redirect(url_for("payments.payment_list", month=month))
+    return redirect(url_for("payments.payment_list", month=month, samples=request.args.get("samples")))

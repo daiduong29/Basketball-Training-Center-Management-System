@@ -18,7 +18,7 @@ def student_list():
 def student_new():
     if request.method == "POST":
         name = request.form.get("name", "").strip()
-        gender = request.form.get("gender", "Male")
+        gender = request.form.get("gender", "")
         phone = request.form.get("phone", "").strip()
         note = request.form.get("note", "").strip()
 
@@ -70,12 +70,12 @@ def student_edit(student_id):
     error = None
     if request.method == "POST":
         name = request.form.get("name", "").strip()
-        gender = request.form.get("gender", "Male")
+        gender = request.form.get("gender", student["gender"])
         phone = request.form.get("phone", "").strip()
         status = student["status"] if is_coach else request.form.get("status", "Active")
         note = request.form.get("note", "").strip()
 
-        if not name or not phone:
+        if not name or (student["phone"] and not phone):
             error = "Vui lòng nhập họ tên và SĐT liên lạc."
             student = dict(student, name=name, gender=gender, phone=phone, status=status, note=note)
             if not dialog:

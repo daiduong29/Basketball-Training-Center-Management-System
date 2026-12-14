@@ -8,10 +8,11 @@
     <h2 class="text-white fw-bold mb-1">
       <i class="fas fa-chart-line text-gold me-2"></i> BÁO CÁO VÀ THỐNG KÊ
     </h2>
-    <p class="text-white fs-6 mb-0">Theo dõi sĩ số lớp, lượt ghi danh và học phí theo tháng.</p>
+    <p class="text-white fs-6 mb-0">Sĩ số hiện tại và học phí theo năm báo cáo.</p>
   </div>
   <div class="d-flex gap-2">
     <form method="GET" action="{{ url_for('dashboard.reports_view') }}" class="d-flex gap-2">
+      {% if include_samples and not demo_mode %}<input type="hidden" name="samples" value="1">{% endif %}
       <label for="report-year" class="visually-hidden">Năm báo cáo</label>
       <input id="report-year" name="year" type="number" min="1900" max="9999" value="{{ report_year }}" required class="form-control bg-dark text-white border-secondary">
       <button type="submit" class="btn btn-zone-secondary">Xem</button>
@@ -21,6 +22,12 @@
     </button>
   </div>
 </div>
+{% if not demo_mode %}
+<div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+  <span class="text-white small">{{ 'Bao gồm dữ liệu mẫu' if include_samples else 'Đang thống kê hồ sơ thật' }}</span>
+  <a class="btn btn-sm btn-zone-secondary" href="{{ url_for('dashboard.reports_view', year=report_year, samples=None if include_samples else 1) }}">{{ 'Chỉ xem hồ sơ thật' if include_samples else 'Xem kèm dữ liệu mẫu' }}</a>
+</div>
+{% endif %}
 
 <!-- 5 Scoreboard Cards -->
 <div class="row g-3 mb-4">
@@ -29,7 +36,7 @@
       <div>
         <div class="stat-label text-white small">HỌC VIÊN</div>
         <div class="stat-value fs-2 text-gold">{{ summary.total_students }}</div>
-        <div class="text-white small fw-bold">Học viên đang tập</div>
+        <div class="text-white small fw-bold">Hồ sơ hiện có</div>
       </div>
       <div class="stat-icon" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-user-graduate"></i>
@@ -55,7 +62,7 @@
       <div>
         <div class="stat-label text-white small">GHI DANH</div>
         <div class="stat-value fs-2 text-white">{{ summary.total_enrollments }}</div>
-        <div class="text-white small fw-bold">Tổng số đã đăng ký</div>
+        <div class="text-white small fw-bold">Lượt đang hiệu lực</div>
       </div>
       <div class="stat-icon text-info" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-clipboard-list"></i>
@@ -67,8 +74,8 @@
     <div class="stat-card stat-green p-3">
       <div>
         <div class="stat-label text-white small">HỌC PHÍ ĐÃ THU</div>
-        <div class="stat-value fs-3 text-success">{{ summary.total_collected|vi_money }}</div>
-        <div class="text-white small fw-bold">Tiền mặt, chuyển khoản và thẻ</div>
+        <div class="stat-value fs-3 text-success">{{ year_totals.received|vi_money }}</div>
+        <div class="text-white small fw-bold">Theo ngày đóng trong năm {{ report_year }}</div>
       </div>
       <div class="stat-icon text-success" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-wallet"></i>
@@ -80,8 +87,8 @@
     <div class="stat-card p-3">
       <div>
         <div class="stat-label text-white small">TỔNG HỌC PHÍ PHẢI THU</div>
-        <div class="stat-value fs-2 text-gold">{{ (summary.total_collected + summary.total_debt)|vi_money }}</div>
-        <div class="text-white small fw-bold">Số tiền phải thu của các tháng đã ghi nhận</div>
+        <div class="stat-value fs-2 text-gold">{{ year_totals.receivable|vi_money }}</div>
+        <div class="text-white small fw-bold">Theo kỳ học phí năm {{ report_year }}</div>
       </div>
       <div class="stat-icon text-warning" style="width: 50px; height: 50px; font-size: 1.4rem;">
         <i class="fas fa-user-check"></i>
@@ -99,7 +106,7 @@
         <h5 class="mb-0 text-white fw-bold">
           <i class="fas fa-chart-area text-gold me-2"></i> BIỂU ĐỒ THU HỌC PHÍ THEO THÁNG ({{ report_year }})
         </h5>
-        <span class="badge bg-warning text-dark fw-bold">Tình hình thu học phí</span>
+        <span class="badge bg-warning text-dark fw-bold">Theo ngày đóng</span>
       </div>
       <div class="zone-card-body">
         <div style="height: 320px; position: relative;">
@@ -118,9 +125,11 @@
         </h5>
       </div>
       <div class="zone-card-body d-flex flex-column align-items-center justify-content-center">
+        {% if summary.total_enrollments %}
         <div style="height: 250px; width: 250px; position: relative;">
           <canvas id="classBreakdownChart"></canvas>
         </div>
+        {% else %}<p class="text-white">Chưa có học viên trong phạm vi thống kê.</p>{% endif %}
       </div>
     </div>
   </div>
@@ -139,10 +148,10 @@
         <tr>
           <th>Kỳ báo cáo</th>
           <th>Tháng</th>
-          <th>Học viên mới</th>
-          <th>Ghi danh</th>
-          <th>Học phí đã thu</th>
-          <th>Trạng thái</th>
+          <th>Hồ sơ được tạo</th>
+          <th>Phải thu theo kỳ</th>
+          <th>Đã đóng cho kỳ</th>
+          <th>Thực thu theo ngày đóng</th>
         </tr>
       </thead>
       <tbody>
@@ -153,20 +162,10 @@
           <td>
             <span class="badge bg-dark border border-secondary text-white fw-bold fs-7">{{ m.new_students }} học viên</span>
           </td>
-          <td>
-            <span class="badge bg-dark border border-secondary text-info fw-bold fs-7">{{ m.enrollments }} lượt ghi danh</span>
-          </td>
+          <td>{{ m.receivable|vi_money }}</td>
+          <td>{{ m.collected_for_billing_month|vi_money }}</td>
           <td class="fw-bold text-success fs-5">
-            {{ m.revenue|vi_money }}
-          </td>
-          <td>
-            {% if m.revenue > 3000000 %}
-              <span class="badge bg-success text-white fw-bold px-3 py-1"><i class="fas fa-arrow-up me-1"></i> Chỉ số hoạt động</span>
-            {% elif m.revenue > 0 %}
-              <span class="badge bg-warning text-dark fw-bold px-3 py-1"><i class="fas fa-check me-1"></i> Đang hoạt động</span>
-            {% else %}
-              <span class="badge bg-secondary text-white px-3 py-1">Chưa có giao dịch</span>
-            {% endif %}
+            {{ m.received|vi_money }}
           </td>
         </tr>
         {% endfor %}
@@ -205,6 +204,9 @@
             </a>
           </td>
           <td><span class="badge-level {{ 'Advanced' if cl|class_level_label == 'Năng khiếu' else 'Beginner' }}">{{ cl|class_level_label }}</span></td>
+          {% if cl.sample_only %}
+          <td colspan="4" class="text-muted">Chưa có dữ liệu thật</td>
+          {% else %}
           <td class="fw-bold text-gold fs-6">{{ cl.count }} Học viên</td>
           <td class="text-white fw-bold">{{ cl.max }} Chỗ</td>
           <td>
@@ -220,6 +222,7 @@
             </div>
             <div class="text-white fw-bold" style="font-size: 0.85rem;">{{ cl.fill }}% sĩ số</div>
           </td>
+          {% endif %}
         </tr>
         {% endfor %}
       </tbody>
@@ -232,7 +235,7 @@
 <script>
   const monthlyData = {{ monthly_data | tojson }};
   const mLabels = monthlyData.map(d => d.month);
-  const mRevenues = monthlyData.map(d => d.revenue);
+  const mRevenues = monthlyData.map(d => d.received);
 
   // Line Chart for Monthly Revenue
   const ctxRev = document.getElementById('monthlyRevenueChart').getContext('2d');
@@ -294,8 +297,8 @@
     }
   });
 
-  // Pie Chart for Class Breakdown
-  const classStats = {{ summary.class_stats | tojson }};
+  {% if summary.total_enrollments %}
+  const classStats = ({{ summary.class_stats | tojson }}).filter(c => c.count > 0);
   const cNames = classStats.map(c => c.name.length > 15 ? c.name.substring(0, 15) + '...' : c.name);
   const cCounts = classStats.map(c => c.count);
 
@@ -306,7 +309,7 @@
       labels: cNames,
       datasets: [{
         data: cCounts,
-        backgroundColor: ['#ffc107', '#ff5e00', '#10b981', '#06b6d4', '#8b5cf6'],
+        backgroundColor: ['#ffc107', '#ff5e00', '#10b981', '#06b6d4', '#8b5cf6', '#ec4899'],
         borderColor: '#161b24',
         borderWidth: 3
       }]
@@ -322,5 +325,6 @@
       }
     }
   });
+  {% endif %}
 </script>
 {% endblock %}

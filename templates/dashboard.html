@@ -41,6 +41,12 @@
   </div>
 </div>
 
+{% if not demo_mode %}
+<div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+  <span class="text-white small">{{ 'Bao gồm dữ liệu mẫu' if include_samples else 'Đang thống kê hồ sơ thật' }}</span>
+  <a class="btn btn-sm btn-zone-secondary" href="{{ url_for('dashboard.dashboard', samples=None if include_samples else 1) }}">{{ 'Chỉ xem hồ sơ thật' if include_samples else 'Xem kèm dữ liệu mẫu' }}</a>
+</div>
+{% endif %}
 <!-- 4 Top Stat Cards -->
 <div class="row g-3 mb-4">
   <div class="col-xl-3 col-sm-6">
@@ -112,7 +118,7 @@
       <div class="d-flex align-items-center justify-content-between">
         <div>
           <div class="text-white fw-bold small text-uppercase"><i class="fas fa-wallet text-success me-1"></i> Tổng học phí đã thu</div>
-          <div class="fs-3 fw-bold text-success mt-1">{{ stats.total_collected|vi_money }}</div>
+          <div class="fs-3 fw-bold text-success mt-1">{{ stats.total_received|vi_money }}</div>
           <div class="text-white small">Học phí đã ghi nhận</div>
         </div>
         <div class="fs-1 text-success opacity-75">
@@ -142,7 +148,7 @@
       <div class="d-flex align-items-center justify-content-between">
         <div>
           <div class="text-white fw-bold small text-uppercase">Tổng học phí phải thu</div>
-          <div class="fs-3 fw-bold text-gold mt-1">{{ (stats.total_collected + stats.total_debt)|vi_money }}</div>
+          <div class="fs-3 fw-bold text-gold mt-1">{{ stats.total_receivable|vi_money }}</div>
         </div>
         <div class="fs-1 text-gold opacity-75">
           <i class="fas fa-chart-line"></i>
@@ -181,21 +187,19 @@
         </h5>
       </div>
       <div class="zone-card-body d-flex flex-column justify-content-center align-items-center">
+        {% if stats.total_enrollments %}
         <div style="height: 210px; width: 210px; position: relative;">
           <canvas id="levelDistributionChart"></canvas>
         </div>
+        {% else %}<p class="text-white">Chưa có học viên trong phạm vi thống kê.</p>{% endif %}
         <div class="mt-3 w-100">
           <div class="d-flex justify-content-between text-white border-bottom border-secondary py-2">
-            <span><i class="fas fa-square text-success me-2"></i> <strong>Cơ bản</strong> (Nền tảng)</span>
-            <span class="fw-bold text-success fs-6" id="lvl-beginner-cnt">0</span>
-          </div>
-          <div class="d-flex justify-content-between text-white border-bottom border-secondary py-2">
-            <span><i class="fas fa-square text-warning me-2"></i> <strong>Trung cấp</strong> (Phát triển)</span>
-            <span class="fw-bold text-warning fs-6" id="lvl-intermediate-cnt">0</span>
+            <span><i class="fas fa-square text-success me-2"></i> <strong>Phong trào</strong></span>
+            <span class="fw-bold text-success fs-6">{{ stats.level_counts.basic }} học viên</span>
           </div>
           <div class="d-flex justify-content-between text-white py-2">
-            <span><i class="fas fa-square text-danger me-2"></i> <strong>Nâng cao</strong> (Thi đấu)</span>
-            <span class="fw-bold text-danger fs-6" id="lvl-advanced-cnt">0</span>
+            <span><i class="fas fa-square text-warning me-2"></i> <strong>Năng khiếu</strong></span>
+            <span class="fw-bold text-warning fs-6">{{ stats.level_counts.talent }} học viên</span>
           </div>
         </div>
       </div>
@@ -210,7 +214,7 @@
     <div class="zone-card h-100">
       <div class="zone-card-header">
         <h5 class="mb-0 text-white fw-bold">
-          <i class="fas fa-user-graduate text-gold me-2"></i> HỌC VIÊN MỚI
+          <i class="fas fa-user-graduate text-gold me-2"></i> HỒ SƠ VỪA TẠO
         </h5>
         <a href="{{ url_for('students.student_list') }}" class="btn btn-sm btn-zone-outline">Xem tất cả</a>
       </div>
@@ -286,6 +290,9 @@
               <td>
                 <span class="badge-level {{ 'Advanced' if cl|class_level_label == 'Năng khiếu' else 'Beginner' }}">{{ cl|class_level_label }}</span>
               </td>
+              {% if cl.sample_only %}
+              <td colspan="3" class="text-muted">Chưa có dữ liệu thật</td>
+              {% else %}
               <td class="text-white fw-bold">
                 <span class="text-gold fs-6">{{ cl.count }}</span> / {{ cl.max }} Học viên
               </td>
@@ -302,6 +309,7 @@
                   <span class="badge bg-success fs-7">Còn chỗ</span>
                 {% endif %}
               </td>
+              {% endif %}
             </tr>
             {% else %}
             <tr>
@@ -321,7 +329,7 @@
   // Chart.js data
   const classData = {{ stats.class_stats | tojson }};
   const labels = classData.map(c => c.name.length > 18 ? c.name.substring(0, 18) + '...' : c.name);
-  const counts = classData.map(c => c.count);
+  const counts = classData.map(c => c.sample_only ? null : c.count);
   const maxes = classData.map(c => c.max);
 
   // Bar Chart
@@ -378,26 +386,16 @@
     }
   });
 
-  // Level counts for Doughnut chart
-  let beginner = 0, intermediate = 0, advanced = 0;
-  classData.forEach(c => {
-    if (c.level === 'Beginner') beginner += c.count;
-    else if (c.level === 'Intermediate') intermediate += c.count;
-    else if (c.level === 'Advanced') advanced += c.count;
-  });
-
-  document.getElementById('lvl-beginner-cnt').innerText = beginner + ' học viên';
-  document.getElementById('lvl-intermediate-cnt').innerText = intermediate + ' học viên';
-  document.getElementById('lvl-advanced-cnt').innerText = advanced + ' học viên';
-
+  {% if stats.total_enrollments %}
+  const levels = {{ stats.level_counts | tojson }};
   const ctxPie = document.getElementById('levelDistributionChart').getContext('2d');
   new Chart(ctxPie, {
     type: 'doughnut',
     data: {
-      labels: ['Cơ bản', 'Trung cấp', 'Nâng cao'],
+      labels: ['Phong trào', 'Năng khiếu'],
       datasets: [{
-        data: [beginner || 1, intermediate || 1, advanced || 1],
-        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+        data: [levels.basic, levels.talent],
+        backgroundColor: ['#10b981', '#f59e0b'],
         borderWidth: 3,
         borderColor: '#161b24'
       }]
@@ -418,5 +416,6 @@
       cutout: '70%'
     }
   });
+  {% endif %}
 </script>
 {% endblock %}

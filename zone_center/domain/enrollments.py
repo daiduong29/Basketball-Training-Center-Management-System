@@ -154,4 +154,4 @@ class EnrollmentOperations:
                 continue
             result.append(e)
 
-        return sorted(result, key=lambda x: x["enroll_date"], reverse=True)
+        return sorted(result, key=lambda x: x.get("enroll_date") or "", reverse=True)

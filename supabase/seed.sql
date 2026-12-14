@@ -64,9 +64,9 @@ with sample_students (n, full_name, gender, class_id, group_code, is_paid) as (
         (23, 'Nguyễn Hữu Phúc', 'Nam', 'LH006', null, true),
         (24, 'Trần Mỹ Duyên', 'Nữ', 'LH006', null, true)
 ), added_students as (
-    insert into zone_sport_center.students (id, name, gender, phone, created_date, status, note)
+    insert into zone_sport_center.students (id, name, gender, phone, created_date, status, note, is_sample)
     select 'HV' || lpad(n::text, 3, '0'), full_name, gender, '000000' || lpad(n::text, 4, '0'),
-        date '2026-12-01', 'Đang học', 'Học viên mẫu, SĐT giả lập'
+        date '2026-12-01', 'Đang học', 'Học viên mẫu, SĐT giả lập', true
     from sample_students
     returning id
 ), added_enrollments as (

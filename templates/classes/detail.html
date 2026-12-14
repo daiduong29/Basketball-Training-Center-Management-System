@@ -123,7 +123,6 @@
       <tr role="row">
         <th scope="col" role="columnheader">Học viên</th>
         <th scope="col" role="columnheader">Nhóm / HLV</th>
-        <th scope="col" role="columnheader">Ghi danh</th>
         <th scope="col" role="columnheader">Học phí</th>
         <th scope="col" role="columnheader">Thao tác</th>
       </tr>
@@ -151,10 +150,6 @@
           <span class="class-roster__mobile-label" aria-hidden="true">Nhóm / HLV</span>
           {% if s.group_name != '—' %}<div class="class-roster__group">{{ s.group_name }}</div>{% endif %}
           <span>{{ s.coach_names }}</span>
-        </td>
-        <td role="cell" class="class-roster__enrollment">
-          <span class="class-roster__mobile-label" aria-hidden="true">Ghi danh</span>
-          <time datetime="{{ s.enroll_date }}">{{ s.enroll_date|vi_date }}</time>
         </td>
         <td role="cell" class="class-roster__payment">
           <span class="class-roster__mobile-label" aria-hidden="true">Học phí</span>

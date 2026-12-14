@@ -43,7 +43,7 @@
         </div>
         <h4 class="text-white fw-bold mb-1">{{ student.name }}</h4>
         <div class="badge bg-dark border border-secondary text-warning fw-bold px-3 py-1 mb-3">
-          Ngày đăng ký {{ student.created_date|vi_date }}
+          Ngày tạo hồ sơ {{ student.created_date|vi_date }}
         </div>
 
         <div class="text-start border-top border-secondary pt-3">
@@ -83,7 +83,6 @@
               <th>Mã lớp</th>
               <th>Tên lớp</th>
               <th>Trình độ</th>
-              <th>Ngày ghi danh</th>
               <th>Trạng thái lớp</th>
               <th class="text-center">Chi tiết</th>
             </tr>
@@ -98,7 +97,6 @@
                 </a>
               </td>
               <td><span class="badge-level {{ c.level }}">{{ c.level|vi_label }}</span></td>
-              <td><span class="text-white fw-bold">{{ c.enroll_date|vi_date }}</span></td>
               <td>
                 <span class="badge {% if c.enrollment_status in ['Đang học', 'Active'] %}bg-success text-white{% else %}bg-secondary text-white{% endif %} px-3 py-1">
                   {{ c.enrollment_status|vi_label }}
@@ -112,7 +110,7 @@
             </tr>
             {% else %}
             <tr>
-              <td colspan="6" class="text-center py-4 text-white">
+              <td colspan="5" class="text-center py-4 text-white">
                 Học viên này chưa ghi danh vào lớp nào.
                 {% if current_user.role == 'admin' %}
                 <div class="mt-3">

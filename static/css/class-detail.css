@@ -157,16 +157,10 @@
   font-weight: 650;
 }
 
-.class-roster__table th:nth-child(1) { width: 25%; }
-.class-roster__table th:nth-child(2) { width: 19%; }
-.class-roster__table th:nth-child(3) { width: 15%; }
-.class-roster__table th:nth-child(4) { width: 22%; }
-.class-roster__table th:nth-child(5) { width: 19%; }
-
-.class-roster__enrollment time {
-  white-space: nowrap;
-  font-size: .82rem;
-}
+.class-roster__table th:nth-child(1) { width: 30%; }
+.class-roster__table th:nth-child(2) { width: 22%; }
+.class-roster__table th:nth-child(3) { width: 24%; }
+.class-roster__table th:nth-child(4) { width: 24%; }
 
 .class-roster__table tbody tr + tr {
   border-top: 1px solid var(--court-border);

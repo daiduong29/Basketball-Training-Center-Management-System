@@ -15,8 +15,9 @@
 
 <div class="row g-3 mb-3">
   <div class="col-md-6">
-    <label class="form-label text-white" for="gender">Giới tính <span class="text-danger">*</span></label>
-    <select class="form-select form-select-lg" id="gender" name="gender" required>
+    <label class="form-label text-white" for="gender">Giới tính</label>
+    <select class="form-select form-select-lg" id="gender" name="gender">
+      <option value="" {% if is_edit and not student.gender %}selected{% endif %}>Chưa cập nhật</option>
       <option value="Male" {% if is_edit and student.gender in ['Nam', 'Male'] %}selected{% endif %}>Nam</option>
       <option value="Female" {% if is_edit and student.gender in ['Nữ', 'Female'] %}selected{% endif %}>Nữ</option>
       <option value="Other" {% if is_edit and student.gender in ['Khác', 'Other'] %}selected{% endif %}>Khác</option>
@@ -26,8 +27,8 @@
 
 <div class="row g-3 mb-3">
   <div class="col-md-6">
-    <label class="form-label text-white" for="phone">SĐT liên lạc <span class="text-danger">*</span></label>
-    <input type="tel" class="form-control form-control-lg" id="phone" name="phone" placeholder="SĐT học viên hoặc phụ huynh" value="{{ student.phone if is_edit else '' }}" required>
+    <label class="form-label text-white" for="phone">SĐT liên lạc{% if not is_edit or student.phone %} <span class="text-danger">*</span>{% endif %}</label>
+    <input type="tel" class="form-control form-control-lg" id="phone" name="phone" placeholder="SĐT học viên hoặc phụ huynh" value="{{ student.phone if is_edit else '' }}" {% if not is_edit or student.phone %}required{% endif %}>
   </div>
   {% if current_user.role == 'admin' %}
   <div class="col-md-6">

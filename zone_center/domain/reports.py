@@ -1,60 +1,71 @@
+from collections import Counter
+
+from .classes import class_level
+
+
 class ReportingOperations:
-    def get_dashboard_summary(self):
-        students = self.data.get("students", [])
-        coaches = self.data.get("coaches", [])
-        classes = self.data.get("classes", [])
-        enrollments = [e for e in self.data.get("enrollments", []) if e.get("status") != "Đã hủy"]
-        payments = self.data.get("payments", [])
+    def reporting_students(self, include_samples=False):
+        return [student for student in self.data["students"] if include_samples or not student.get("is_sample")]
 
-        total_collected = sum(p.get("paid_amount", 0) for p in payments)
-        total_receivable = sum(p.get("amount", 0) for p in payments)
-        total_debt = max(0, total_receivable - total_collected)
+    def get_dashboard_summary(self, include_samples=False):
+        students = self.reporting_students(include_samples)
+        student_ids = {student["id"] for student in students}
+        classes = self.data["classes"]
+        active = [row for row in self.data["enrollments"] if row.get("status") != "Đã hủy"]
+        roster = [row for row in active if row["student_id"] in student_ids]
+        counts = Counter(row["class_id"] for row in roster)
+        all_counts = Counter(row["class_id"] for row in active)
+        payments = [row for row in self.data["payments"] if row["student_id"] in student_ids]
+        levels = {"basic": set(), "talent": set()}
 
-        # Class enrollment stats for chart
         class_stats = []
-        for cl in classes:
-            enr_count = sum(1 for e in enrollments if e["class_id"] == cl["id"])
+        for cls in classes:
+            class_id = cls["id"]
+            capacity = cls["max_students"]
+            count = counts[class_id]
+            levels[class_level(cls)].update(row["student_id"] for row in roster if row["class_id"] == class_id)
             class_stats.append({
-                "id": cl["id"],
-                "name": cl["name"],
-                "level": cl["level"],
-                "count": enr_count,
-                "max": cl.get("max_students", 15),
-                "fill": round((enr_count / cl.get("max_students", 1)) * 100) if cl.get("max_students") else 0
+                "id": class_id, "name": cls["name"], "level": cls["level"], "program_type": cls.get("program_type"),
+                "count": count, "max": capacity, "fill": round(count * 100 / capacity) if capacity else 0,
+                "sample_only": not count and all_counts[class_id] > 0,
             })
 
-        active_classes = sum(1 for cl in classes if cl.get("status") == "Đang học" or cl.get("status") == "Đang mở đăng ký")
-
+        total_receivable = sum(payment["amount"] for payment in payments)
+        total_collected = sum(payment["paid_amount"] for payment in payments)
         return {
             "total_students": len(students),
-            "total_coaches": len(coaches),
+            "total_coaches": len(self.data["coaches"]),
             "total_classes": len(classes),
-            "active_classes": active_classes,
-            "total_enrollments": len(enrollments),
-            "total_collected": total_collected,
-            "total_debt": total_debt,
+            "active_classes": sum(cls.get("status") in ("Đang học", "Đang mở đăng ký") for cls in classes),
+            "total_enrollments": len(roster),
+            "total_received": total_collected,
+            "total_receivable": total_receivable,
+            "total_debt": total_receivable - total_collected,
+            "level_counts": {level: len(ids) for level, ids in levels.items()},
             "class_stats": class_stats,
-            "recent_students": sorted(students, key=lambda x: x["created_date"], reverse=True)[:5],
-            "recent_payments": sorted(payments, key=lambda x: x.get("payment_date") or "", reverse=True)[:5]
+            "recent_students": sorted(students, key=lambda row: (row.get("created_date") or "", row["id"]), reverse=True)[:5],
         }
 
-    def get_monthly_reports(self, target_year=2026):
-        # Generate monthly statistics for reports
-        months_data = []
-        for m in range(1, 13):
-            m_str = f"{target_year}-{m:02d}"
-            # Enrollments in month
-            enroll_in_m = sum(1 for e in self.data.get("enrollments", []) if e.get("enroll_date", "").startswith(m_str))
-            # New students in month
-            students_in_m = sum(1 for s in self.data.get("students", []) if s.get("created_date", "").startswith(m_str))
-            # Revenue collected in month
-            revenue_in_m = sum(p.get("paid_amount", 0) for p in self.data.get("payments", []) if self.payment_month(p).startswith(m_str))
+    def get_monthly_reports(self, target_year, include_samples=False):
+        students = self.reporting_students(include_samples)
+        student_ids = {student["id"] for student in students}
+        created = Counter((row.get("created_date") or "")[:7] for row in students)
+        billed, collected, received = Counter(), Counter(), Counter()
+        for payment in self.data["payments"]:
+            if payment["student_id"] not in student_ids:
+                continue
+            month = self.payment_month(payment)[:7]
+            billed[month] += payment["amount"]
+            collected[month] += payment["paid_amount"]
+            if payment.get("payment_date"):
+                received[payment["payment_date"][:7]] += payment["paid_amount"]
 
-            months_data.append({
-                "month": f"Tháng {m}",
-                "month_code": m_str,
-                "enrollments": enroll_in_m,
-                "new_students": students_in_m,
-                "revenue": revenue_in_m
+        result = []
+        for number in range(1, 13):
+            month = f"{target_year}-{number:02d}"
+            result.append({
+                "month": f"Tháng {number}", "month_code": month,
+                "new_students": created[month], "receivable": billed[month],
+                "collected_for_billing_month": collected[month], "received": received[month],
             })
-        return months_data
+        return result

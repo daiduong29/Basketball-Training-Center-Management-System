@@ -17,7 +17,7 @@ class AttendanceOperations:
         saved = {row["student_id"]: row for row in self.data.get("attendances", [])
                  if row["class_id"] == class_id and row["date"] == day}
         roster = {row["student_id"]: row for row in self._active_class_enrollments(class_id)
-                  if row["enroll_date"] <= day}
+                  if not row.get("enroll_date") or row["enroll_date"] <= day}
         # A saved record keeps its group and remains visible after the student leaves the class.
         roster.update(saved)
         students = {row["id"]: row["name"] for row in self.data["students"]}

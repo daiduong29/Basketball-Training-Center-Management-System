@@ -10,7 +10,7 @@ SCHEMA = "zone_sport_center"
 # Parent tables precede their dependent records.
 TABLES = {
     "coaches": (("id",), "id name phone email experience specialty bio status"),
-    "students": (("id",), "id name gender phone created_date status note"),
+    "students": (("id",), "id name gender phone created_date status note is_sample"),
     "classes": (("id",), "id name level coach_id max_students tuition_fee status schedule location description program_type training_time"),
     "users": (("id",), "id username password_hash role full_name email phone coach_id avatar bio session_id"),
     "class_coaches": (("class_id", "coach_id"), "class_id coach_id"),

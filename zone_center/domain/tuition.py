@@ -9,7 +9,7 @@ class TuitionOperations:
                         if row["student_id"] == student_id and row["class_id"] == class_id
                         and self.payment_month(row) == billing_month), None)
         if payment is None:
-            if billing_month[:7] < enrollment["enroll_date"][:7]:
+            if enrollment.get("enroll_date") and billing_month[:7] < enrollment["enroll_date"][:7]:
                 raise ValueError("Tháng học phí không được trước tháng ghi danh.")
             amount = self._get_raw_class(class_id)["tuition_fee"]
             self._add_payment(student_id, class_id, amount, amount, "Đã thanh toán",

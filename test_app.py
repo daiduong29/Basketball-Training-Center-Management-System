@@ -72,6 +72,27 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         self.assertIn("LỚP TẬP LUYỆN".encode('utf-8'), res.data)
         print("-> Dashboard: PASSED")
 
+    def test_reports_exclude_samples_and_distinguish_receipt_date_from_billing_month(self):
+        self.db.data["students"] = [
+            {"id": "HV001", "created_date": "2026-12-14"},
+            {"id": "HV002", "created_date": "2026-12-01", "is_sample": True},
+        ]
+        self.db.data["enrollments"] = [
+            {"student_id": "HV001", "class_id": "LH001", "enroll_date": None, "status": "Đang học"},
+            {"student_id": "HV002", "class_id": "LH002", "enroll_date": "2026-12-01", "status": "Đang học"},
+        ]
+        self.db.data["payments"] = [
+            {"student_id": "HV001", "billing_month": "2026-12-01", "payment_date": "2026-11-25", "amount": 800000, "paid_amount": 800000},
+            {"student_id": "HV002", "billing_month": "2026-12-01", "payment_date": "2026-12-07", "amount": 800000, "paid_amount": 800000},
+        ]
+        summary = self.db.get_dashboard_summary()
+        self.assertEqual((summary["total_students"], summary["total_enrollments"], summary["total_received"]), (1, 1, 800000))
+        self.assertTrue(next(row for row in summary["class_stats"] if row["id"] == "LH002")["sample_only"])
+        november, december = self.db.get_monthly_reports(2026)[-2:]
+        self.assertEqual((november["received"], november["receivable"]), (800000, 0))
+        self.assertEqual((december["received"], december["collected_for_billing_month"]), (0, 800000))
+        self.assertEqual(self.db.get_monthly_reports(2026, include_samples=True)[-1]["received"], 800000)
+
     def test_03_student_crud(self):
         print("Testing Student CRUD...")
         self.login("admin", "admin123")

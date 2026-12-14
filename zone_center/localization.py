@@ -2,6 +2,7 @@ from datetime import date
 
 
 LABELS = {
+    "": "Chưa cập nhật",
     "Active": "Đang hoạt động",
     "In Progress": "Đang học",
     "Finished": "Đã kết thúc",
