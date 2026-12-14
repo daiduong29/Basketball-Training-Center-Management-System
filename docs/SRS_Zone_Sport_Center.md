@@ -4,9 +4,9 @@
 
 | Field | Value |
 | --- | --- |
-| Document Version | v4.2 |
-| Date | 4 December 2026 |
-| Prepared By | Project team |
+| Document Version | v5.2 |
+| Date | 14 December 2026 |
+| Prepared By | Đỗ Huỳnh Đại Dương |
 | Approved By | Pending center manager approval |
 | Status | Draft for review |
 
@@ -17,6 +17,9 @@
 | 4.0 | 3 Dec 2026 | Project team | Internal Excel-replacement scope and monthly tuition baseline. |
 | 4.1 | 4 Dec 2026 | Project team | English edition aligned with the supplied SRS template. |
 | 4.2 | 4 Dec 2026 | Project team | Expanded role permissions, workflows, data rules and acceptance tests. |
+| 5.2 | 14 Dec 2026 | Đỗ Huỳnh Đại Dương | Aligned this Markdown edition with attendance, coach permissions, class assignments, and Supabase. |
+
+The Markdown edition retains its earlier identifiers for unchanged sections. The attendance requirement uses FR-18 in both editions.
 
 ## Contents
 
@@ -38,9 +41,9 @@ This Software Requirements Specification defines the internal web application th
 
 ### 1.2. Scope
 
-- The system covers internal accounts, student and coach records, class schedules, training groups, coach assignments, enrollments, and monthly tuition tracking.
+- The system covers internal accounts, student and coach records, class schedules, training groups, coach assignments, enrollments, attendance by session date, and monthly tuition tracking.
 
-- Attendance, public registration, student and parent accounts, and online payment processing are outside the release scope.
+- Public registration, student and parent accounts, and online payment processing are outside the release scope. Staff and the project team handle workbook transfer and reconciliation during cutover.
 
 - The center will maintain one shared roster and tuition record so staff can find contact details, confirm coach assignments, and check who has paid for a selected month without reconciling multiple workbook copies.
 
@@ -66,18 +69,18 @@ Sections 2 through 9 describe operating context, functional and non-functional r
 
 ### 2.1. Product Perspective
 
-This standalone internal application replaces the center’s Excel workflow. Staff use a browser, Flask handles authorization and business rules, and Supabase PostgreSQL is the target data store. The Excel workbook is used to reconcile and transfer live records at cutover.
+This standalone internal application replaces the center’s Excel workflow. Staff use a browser, Flask handles authorization and business rules, and a configured deployment reads and writes directly to the zone_sport_center schema on Supabase PostgreSQL. The JSON store supports demonstrations and automated tests. The Excel workbook is used to reconcile and transfer live records at cutover.
 
 ### 2.2. Product Functions
 
-Manage internal accounts, student and coach profiles, classes and rosters. Assign coaches by group or class, record monthly tuition received, and review collections and outstanding balances by class and month.
+Manage internal accounts, student and coach profiles, classes and rosters. Assign coaches by group or class, record session attendance and monthly tuition received, and review collections and outstanding balances by class and month.
 
 ### 2.3. User Classes and Characteristics
 
 | User Class | Responsibilities and Access | Technical Proficiency |
 | --- | --- | --- |
-| Admin | Maintains operational records, account access, assignments and tuition. Reviews center-wide summaries. | Routine Excel and web use |
-| Coach | Views assigned class or group rosters, schedules, and tuition status. Can change their own password. | Routine web and phone use |
+| Admin | Maintains operational records, account access, assignments and tuition. Reviews center-wide attendance and financial summaries. | Routine Excel and web use |
+| Coach | Manages eligible student placements, marks attendance, and records tuition as paid within assigned classes or groups. Maintains their own profile and password. | Routine web and phone use |
 
 ### 2.4. Operating Environment
 
@@ -95,7 +98,7 @@ Manage internal accounts, student and coach profiles, classes and rosters. Assig
 
 ### 2.6. Assumptions and Dependencies
 
-The manager supplies the cutover workbook, confirms the imported records, and maintains coach accounts. Staff assign students to age and skill groups. The center will confirm U13 and U15 schedules before publishing them to coaches.
+The manager supplies the cutover workbook, confirms the imported records, and maintains coach accounts. Staff assign students to age and skill groups. The configured U13 and U15 schedules appear in the appendix.
 
 ### 2.7. Common Business Rules
 
@@ -103,9 +106,9 @@ The rules apply across screens and server-side operations. Identifiers below con
 
 | Rule | Decision | Trace |
 | --- | --- | --- |
-| BR-01 | Only the manager and coaches have accounts. A disabled account cannot use an existing or new session to reach protected records. | FR-01, FR-02 |
-| BR-02 | Admin has center-wide access. A coach has read access to students with an active enrollment in an assigned recreational group, or an assigned talent class. | FR-02, FR-06 |
-| BR-03 | Each recreational group belongs to one class. Small, Medium, and Large denote age and basketball skill groupings. A shared group may have multiple coaches. | FR-04, FR-05 |
+| BR-01 | Only the manager and coaches have accounts. A protected request requires a valid session for an existing account. | FR-01, FR-02 |
+| BR-02 | Admin has center-wide access. Coaches manage eligible records in assigned recreational groups or talent classes. The server applies the same permissions to menu actions and direct requests. | FR-02, FR-06 |
+| BR-03 | Each recreational group belongs to one class. Small, Medium, and Large denote age and basketball skill groupings. A group may have multiple coaches from its class’s responsible coach list. | FR-04, FR-05 |
 | BR-04 | U13 and U15 each have one responsible coach and one class roster. Group selection is unnecessary for talent enrollment. | FR-04, FR-05 |
 | BR-05 | A student may have separate active enrollments in different classes. A second active enrollment for the same class is invalid. An in-class group transfer updates the existing enrollment. | FR-05 |
 | BR-06 | The verified initial rates are 800,000 VND per month for recreational classes and 1,000,000 VND per month for talent classes. The stored amount due belongs to the charge, so later rate changes apply to later charges. | FR-07 |
@@ -117,19 +120,23 @@ The rules apply across screens and server-side operations. Identifiers below con
 | BR-12 | Cash receipt recording records what the center has already received. Staff enter the amount received to date for the charge. Corrections must identify the exact charge and billing month. | FR-08 |
 | BR-13 | Blank or ambiguous workbook cells are reviewed before cutover. An empty or inconsistent payment cell must not be interpreted as proven payment. | FR-10 |
 
+| BR-14 | A class session is identified by class and date. A student has one attendance result per session. Results retain the group recorded at the time of marking. | FR-18 |
+
 ### 2.8. Roles and Permissions Matrix
 
 A coach’s access derives from the current assignment and the student’s active placement. The permission matrix applies whether a request starts from a menu, a bookmarked page or a direct resource link.
 
 | Function | Admin | Coach | Access Boundary |
 | --- | --- | --- | --- |
-| Sign in and change own password | Allowed | Allowed | Disabled accounts are blocked. |
+| Sign in and change own password | Allowed | Allowed | A valid session must match the current account. |
 | Administer coach accounts | Center-wide | Denied | Account identity is separate from coach assignment. |
-| Search or maintain student directory | Center-wide read and write | Read via assigned roster only | Direct student links inherit assignment restrictions. |
+| Maintain student profiles | Center-wide read and write | Create during enrollment and edit through assigned rosters | A coach may edit a profile when all active placements are within their scope. |
 | View schedules and rosters | All classes and groups | Assigned class or assigned group | Shared groups are visible to all assigned coaches. |
-| Change placement or coach assignments | Center-wide | Denied | Changes take effect for subsequent authorized requests. |
+| Change student placement | Center-wide | Assigned classes or groups | A coach must manage both groups to transfer a student. |
+| Configure class coach lists and assign groups | Center-wide | View assignments | Group assignment accepts coaches already on the class list. |
 | View tuition status | Center-wide | Assigned roster status only | Monthly financial reports are Admin-only. |
-| Create or record tuition | Center-wide | Denied | Only Admin may submit or correct amounts. |
+| Create or record tuition | Center-wide | Mark as paid and record the receipt date from an assigned roster | Admin can enter amounts, including partial payments. |
+| Attendance | View any class and date | View and record within assigned classes or groups | The server accepts attendance writes from coaches within their scope. |
 | Access Excel transfer and reconciliation | Admin with project team | Denied | Live records are reconciled before cutover. |
 
 Read scenarios for the approved classes
@@ -166,13 +173,13 @@ Each requirement has a stable ID referenced by the traceability matrix and accep
 
 - End the session on sign-out or save an authorized account change.
 
-- Exceptions. Reject an invalid password or disabled account.
+- Exceptions. Reject invalid credentials and expired sessions.
 
 - Priority. High
 
 **FR-02 — Enforce class and group permissions**
 
-- Description. Limit coach access to assigned classes and groups. Reserve operational changes for Admin.
+- Description. Limit coach access and operational changes to assigned classes and groups. Admin manages records across the center.
 
 - Actors. Admin, Coach
 
@@ -240,7 +247,7 @@ Each requirement has a stable ID referenced by the traceability matrix and accep
 
 - Assign coaches to recreational groups or one coach to a talent class.
 
-- Exceptions. Reject assignments to a group outside the class or multiple talent-class coaches.
+- Exceptions. Reject coaches outside the class list. Reassign the group before removing one of its current coaches from the class list.
 
 - Priority. High
 
@@ -248,7 +255,7 @@ Each requirement has a stable ID referenced by the traceability matrix and accep
 
 - Description. Place students in the appropriate class and recreational group. Support transfer and withdrawal.
 
-- Actors. Admin
+- Actors. Admin and assigned Coach
 
 - Input. Student, class, group if applicable, enrollment status
 
@@ -322,13 +329,13 @@ Each requirement has a stable ID referenced by the traceability matrix and accep
 
 - Description. Update the amount received and show Unpaid when nothing is received, Partially Paid when some tuition remains due, and Paid when the charge is covered.
 
-- Actors. Admin
+- Actors. Admin and assigned Coach
 
 - Input. Charge, amount received, receipt date, optional method and notes
 
 - Output. Updated charge and outstanding amount
 
-- Precondition. A charge exists for the selected month.
+- Precondition. The enrollment is eligible for the selected month. The roster action can create the month’s charge when marking it paid.
 
 - Postcondition. The new amount and status apply to that charge only.
 
@@ -336,7 +343,7 @@ Each requirement has a stable ID referenced by the traceability matrix and accep
 
 - Select the student’s charge for the correct month.
 
-- Enter the payment details and save.
+- Admin enters the amount received. A coach marks the charge paid in full from the assigned roster and records the receipt date.
 
 - Exceptions. Reject amounts below zero or above the charge. A zero-fee charge is marked paid.
 
@@ -370,7 +377,7 @@ Each requirement has a stable ID referenced by the traceability matrix and accep
 
 **FR-10 — Transfer and reconcile the workbook**
 
-- Description. Move operational records from Excel at cutover and verify them before switching to the web application.
+- Description. Plan a one-time transfer of operational records from Excel and reconcile them before switching to the web application. This is a staff-led cutover activity outside the web interface.
 
 - Actors. Admin, Project team
 
@@ -696,6 +703,20 @@ Exit Condition. Source and target totals reconcile or differences have documente
 
 Verification. AT-04, VT-20, VT-21
 
+### 3.6. Session Attendance
+
+**FR-18 — Record and review session attendance**
+
+A coach selects a class and session date in **Điểm danh**, opens the assigned roster, and records Present (Có mặt), Excused absence (Vắng có phép), or Unexcused absence (Vắng không phép). Blank entries remain unmarked. The coach saves the results and can reopen a recorded date to review or correct them.
+
+Admin can view any class and date, including earlier recorded sessions. The server rejects Admin attendance submissions, out-of-scope coach submissions, and dates after today. Repeated saves update the existing student result for the class and date. A stale edit that would overwrite a more recent result is rejected.
+
+**UC-18 — Record and review attendance**
+
+1. The coach selects a class and a session date. Flask returns eligible students within the coach’s assignments.
+2. The coach selects statuses and saves the session. PostgreSQL stores each marked student’s result with the group in effect when the record is created.
+3. Admin opens the same class and date and reviews the saved results and the counts by status.
+
 ## 4. Non-Functional Requirements
 
 ### 4.1. Performance
@@ -751,7 +772,7 @@ Capture the environment and observed outcome for each check before marking the r
 
 ### 5.1. User Interfaces
 
-Provide sign-in, an Admin workspace for students, coaches, classes, enrollments, and tuition, and an assigned roster for coaches. The roster shows full name, contact phone, class, group where applicable, assigned coach or coaches, and tuition status for the selected month.
+Provide sign-in, Admin directories and reports, assigned coach rosters, and attendance for both roles. Staff add students from the class details page. The roster shows full name, contact phone, class, group where applicable, assigned coach or coaches, and tuition status for the selected month.
 
 ### 5.2. Hardware Interfaces
 
@@ -759,7 +780,7 @@ Staff interact with the system through a computer or phone with internet access.
 
 ### 5.3. Software Interfaces
 
-Flask uses PostgreSQL on Supabase for application data. The center’s Excel workbook supplies cutover records. Payment information is entered by Admin after the center receives funds.
+Flask uses PostgreSQL on Supabase for application data. The center’s Excel workbook supplies cutover records. Admin records receipt amounts after the center receives funds. Assigned coaches can mark an eligible charge as paid and record the receipt date.
 
 ### 5.4. Communication Interfaces
 
@@ -774,11 +795,12 @@ Each screen describes the information and behavior the release must expose. Role
 | WS-01 — Sign-in and account controls / Both roles | Username and password fields, submit action, sign-out and change-password actions. | Invalid credentials get a generic message. An expired session returns the user to sign-in. The secret fields are masked. |
 | WS-02 — Student and coach directories / Admin | List, search by student code, name or contact phone, profile form, clear save outcome. | Show field errors beside the affected fields. Keep the search filter when returning to the directory. Phone values retain their original leading zero. |
 | WS-03 — Classes and group assignments / Admin | Class name, program, schedule, fee, groups and assigned coaches. | Show the existing assignment before edits. A talent class selects one coach. A recreational group may select more than one qualified coach. |
-| WS-04 — Enrollment and transfer / Admin | Student, class, group, effective date or current enrollment state, and save feedback. | Restrict the group selector to the current class. Require a group for recreational enrollment. The same-class transfer keeps one active enrollment. |
+| WS-04 — Enrollment and transfer / Admin and assigned Coach | Student, class, group, and save feedback. | Require a group for recreational enrollment. Limit a coach’s transfer to groups they manage. The same-class transfer keeps one active enrollment. |
 | WS-05 — Filtered roster / Admin and assigned Coach | Month, class, group and search filters. Columns for full name, contact phone, class, group, coach names and tuition status. | Show an explicit empty state. Distinguish Not Created from Unpaid. On a phone, class and month remain identifiable while viewing the roster. |
 | WS-06 — Tuition charge and receipt / Admin | Student or class, billing month, amount due, amount received to date, receipt date, optional payment method and note. | Show the target month before save. Invalid amounts identify the offending field. Balance and status reflect the committed record. |
 | WS-07 — Monthly tuition summary / Admin | Billing month, class filter, expected fee, amount received, outstanding amount and count by status. | Display the billing month beside totals. A zero-row result shows zero totals. Refreshing cannot create charges. |
-| WS-08 — Cutover reconciliation / Admin with project team | Workbook source, validation results, mapped records, counts by class and tuition totals by month. | May be delivered as a controlled import utility and reconciliation report. No self-service upload screen is required. |
+| WS-09 — Attendance / Admin and assigned Coach | Class, date, saved sessions, student results and status counts. | Admin reviews results. Coaches save only rows in assigned classes or groups. The calendar restricts dates to today or earlier. |
+| WS-08 — Planned cutover reconciliation / Admin with project team | Workbook source, validation results, mapped records, counts by class and tuition totals by month. | The project team prepares the reconciliation record outside the web interface. |
 
 ### 5.6. Entry Validation and Feedback
 
@@ -806,6 +828,10 @@ Student (1) → Enrollment (0..*) ← (1) Class
 
 Class (1) → Training Group (0..*) → Group Assignment (0..*) ← (1) Coach
 
+Class (1) → Class Coach (0..*) ← (1) Coach
+
+Student (1) → Attendance (0..*) ← (1) Class
+
 Student (1) → Monthly Tuition (0..*) ← (1) Class
 
 ### 6.2. Data Dictionary
@@ -817,6 +843,8 @@ Student (1) → Monthly Tuition (0..*) ← (1) Class
 | Class | Name, program, schedule, fee, lead coach | Text, integer, reference | One responsible coach for each talent class. |
 | Training group and assignment | Class, group label, coach | References, text | Group belongs to a recreational class. Multiple coaches may share a group. |
 | Enrollment | Student, class, group, start date, status | References, date, text | One active enrollment per student and class. Group is required for recreational placement. |
+| Class coach | class_id, coach_id | References | Composite key. Group assignments must reference a coach on the class list. |
+| Attendance | class_id, student_id, date, status, group_code | References, date, text | Unique per class, date and student. The group is optional for classes without groups and is retained with the recorded result. |
 | Monthly tuition | Student, class, billing month, fee, amount received, receipt date | References, date, integer | Unique per student, class, and billing month. Amount received is between zero and the fee. |
 
 ### 6.3. Data Storage and Lifecycle
@@ -876,7 +904,8 @@ From this set, December has one paid, one partially paid and one unpaid charge. 
 | FR-07 | Create monthly charges | Track recurring tuition | AT-03 | Pending |
 | FR-08 | Record tuition received | Track who has paid | AT-03 | Pending |
 | FR-09 | Summarize fees by month | Review collections | AT-03 | Pending |
-| FR-10 | Reconcile Excel cutover | Transfer live records | AT-04 | Pending |
+| FR-10 | Reconcile Excel cutover | Transfer live records | AT-04 | Workbook and reconciliation pending |
+| FR-18 | Record and review attendance | Session results and group history | AT-07, VT-25 | Automated permission and save checks passed |
 | NFR-01 | Response time target | Usable staff workflow | AT-05 | Pending |
 | NFR-02 | Server-side authorization | Protect records | AT-01, AT-05 | Pending |
 | NFR-03 | Encrypted access and credentials | Protect data in transit | AT-05 | Pending |
@@ -900,14 +929,15 @@ From this set, December has one paid, one partially paid and one unpaid charge. 
 | UC-08 | FR-08 | AT-03, VT-15, VT-16, VT-17 |
 | UC-09 | FR-09 | AT-03, VT-18, VT-19 |
 | UC-10 | FR-10 | AT-04, VT-20, VT-21 |
+| UC-18 | FR-18 | AT-07, VT-25 |
 
 ## 8. Acceptance Criteria
 
-The center manager reviews cutover reconciliation and signs off after the checks below pass. The status in Section 7 reflects that the target release has yet to be verified. The existing Flask build uses local JSON, while Supabase already holds the configured classes and sample records. Acceptance requires the Flask build to use Supabase and exclude attendance from the release.
+The current build uses Supabase PostgreSQL when configured. The 23 automated application tests passed on isolated JSON data. A separate Supabase transaction verified attendance persistence and was rolled back. The center manager reviews the final workbook reconciliation and operational acceptance.
 
 **AT-01 — Staff access**
 
-Confirm that Admin can manage records and that Phương Nhi can view the Small group on Saturday/Sunday afternoons. Direct requests for the Large group and attempts to change tuition as Coach are rejected.
+Confirm that Admin can manage records and that Phương Nhi can view the Small group on Saturday/Sunday afternoons. The server rejects out-of-scope requests. Confirm that the same coach can mark a Small-group student’s tuition paid from the roster.
 
 **AT-02 — Configuration and enrollment**
 
@@ -923,11 +953,15 @@ Reconcile enrollment counts by class and tuition totals by month. Verify an inva
 
 **AT-05 — Deployment and quality**
 
-Verify protected routes, encrypted connections, rollback on a failed update, backup restoration, and the agreed browser and performance checks. Confirm that published routes, menus, and reports exclude attendance.
+Verify protected routes, encrypted connections, rollback on a failed update, backup restoration, and the agreed browser and performance checks. Verify the attendance calendar and status labels on desktop and mobile.
 
 **AT-06 — Expansion and maintenance**
 
 Add a group and a later billing month without a schema change. Review migrations and deployment instructions and verify that tuition status remains readable without relying on color.
+
+**AT-07 — Session attendance**
+
+Have a coach save an assigned roster for one date and verify that Admin can see the results for the same class and date. Confirm that Admin submissions and a coach submission for another group are rejected. Transfer a student, then verify that the earlier attendance retains its original group.
 
 ### 8.1. Detailed Verification Catalog
 
@@ -961,13 +995,13 @@ Action. As Phương Nhi, open the Saturday/Sunday afternoon Small roster, then r
 
 Expected Result. The Small roster is available. Unassigned records are denied without revealing student details.
 
-**VT-04 — Shared group and read-only access**
+**VT-04 — Shared group and scoped tuition access**
 
 Trace. FR-02, FR-04
 
-Action. Open the Saturday/Sunday afternoon Large roster as Phúc Đạt and Minh Vương. Submit a tuition edit as a coach.
+Action. Open the Saturday/Sunday afternoon Large roster as Phúc Đạt and Minh Vương. Mark an assigned student's tuition as paid, then attempt the same action for a student outside both coaches' groups.
 
-Expected Result. Both coaches see the same Large roster. The attempted edit changes no payment data.
+Expected Result. Both coaches see the same Large roster. The assigned tuition receipt saves. The server rejects the out-of-scope operation.
 
 ### 8.1.2. Records and assignment
 
@@ -1141,13 +1175,21 @@ Action. Use current Chrome and Edge desktop builds and a mobile browser. Exercis
 
 Expected Result. Roster and tuition are usable. Measured results and browser versions are recorded against the agreed target.
 
-**VT-24 — Maintenance and excluded scope**
+**VT-24 — Maintenance and migrations**
 
 Trace. NFR-04, NFR-06, AT-05
 
-Action. Review setup and migration instructions. Add an allowed class or group and a later billing month. Inspect routes, menus and reports for attendance.
+Action. Review setup and migration instructions. Add an allowed class or group and a later billing month. Verify that the saved class, group and billing month can be reopened.
 
-Expected Result. The ordinary operation requires no schema change. Attendance is absent from the accepted release.
+Expected Result. The ordinary operation requires no schema change.
+
+**VT-25 — Attendance scope and repeat saves**
+
+Trace. FR-18, AT-07, test_attendance_scopes_coach_and_admin_to_their_roles.
+
+Action. Save and correct an assigned student’s attendance, retry a stale edit, and submit a student from another group. Review the saved session as Admin.
+
+Expected result. One row per student and session, preserved group history, rejected stale and out-of-scope writes, and Admin read access.
 
 ### 8.2. Acceptance Evidence and Open Conditions
 
@@ -1155,11 +1197,11 @@ The manager reviews the actual outputs from the controlled environment, the appr
 
 | Item | Current Baseline | Evidence Required |
 | --- | --- | --- |
-| PostgreSQL connection | Supabase contains the approved class structure and sample data. Flask currently uses the local JSON store. | Connect the target Flask release and verify reads and writes through its normal entry points. |
-| Attendance exclusion | The existing Flask application has attendance-related code. | Verify accepted menus, routes, screens and reports exclude attendance. |
+| PostgreSQL connection | Flask reads and writes configured Supabase data. Migration 20261214000300 adds the attendance group reference. | Verify the deployed connection and accepted sample operations. |
+| Attendance | Role-based attendance is implemented and covered by automated tests. | Obtain center acceptance on the final operational dataset. |
 | Live workbook | A confirmed operational workbook is the source for the changeover. | Provide the workbook, resolve exceptions and approve reconciliation before relying on live totals. |
 | Account readiness | Coach assignments are known. Availability of production user accounts is a deployment check. | Provision and test access with approved center credentials. |
-| Scheduling | Exact times for talent classes are pending. | Center manager provides approved schedules. |
+| Scheduling | The six class schedules are configured. | Confirm the published timetable with the center. |
 | Operational policy | Group age/skill thresholds, retention and the response-time target require center confirmation. | Record decisions before they are enforced or used for formal acceptance. |
 
 ## 9. Appendix
@@ -1170,16 +1212,18 @@ The manager reviews the actual outputs from the controlled environment, the appr
 
 | Class | Schedule | Coach Assignment | Monthly Fee |
 | --- | --- | --- | --- |
-| Recreational T2–T4 | Monday and Wednesday afternoons | Small: Đại Dương. Large: Phước Mẫn. | 800,000 VND |
-| Recreational T3–T5 | Tuesday and Thursday afternoons | Small: Phước Mẫn. Medium: Đại Dương. Large: Nhật Hào. | 800,000 VND |
-| Recreational T7–CN (AM) | Saturday and Sunday mornings | Small: Đại Dương. Large: Phúc Đạt. | 800,000 VND |
-| Recreational T7–CN (PM) | Saturday and Sunday afternoons | Small: Phương Nhi. Medium: Huy Phương. Large: Phúc Đạt and Minh Vương. | 800,000 VND |
-| Talent U13 | To be confirmed by center | Đại Dương (whole class). | 1,000,000 VND |
-| Talent U15 | To be confirmed by center | Phúc Đạt (whole class). | 1,000,000 VND |
+| Recreational T2–T4 | Monday and Wednesday, 17:30–19:00 | Small: Đại Dương. Large: Phước Mẫn. | 800,000 VND |
+| Recreational T3–T5 | Tuesday and Thursday, 17:30–19:00 | Small: Phước Mẫn. Medium: Đại Dương. Large: Nhật Hào. | 800,000 VND |
+| Recreational T7–CN (AM) | Saturday and Sunday, 07:30–09:00 | Small: Đại Dương. Large: Phúc Đạt. | 800,000 VND |
+| Recreational T7–CN (PM) | Saturday and Sunday, 17:30–19:00 | Small: Phương Nhi. Medium: Huy Phương. Large: Phúc Đạt and Minh Vương. | 800,000 VND |
+| Talent U13 | Tuesday, Thursday and Saturday, 19:00–20:30 | Đại Dương (whole class). | 1,000,000 VND |
+| Talent U15 | Monday, Wednesday and Friday, 19:00–20:30 | Phúc Đạt (whole class). | 1,000,000 VND |
 
 - Recreational groups are assigned by age and basketball skill. The center has not specified numerical age cutoffs or skill thresholds for Small, Medium, and Large.
 
 ### 9.1. Staff Workflow Diagrams
+
+The [diagrams.net file](Zone_Sport_Center_SRS_Diagrams.drawio) includes the current ERD and the attendance workflow. The [Word edition](SRS_Zone_Sport_Center.docx) includes current Coach and Admin attendance screenshots.
 
 **Figure A-1. Coach Roster Request**
 
