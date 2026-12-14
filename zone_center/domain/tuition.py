@@ -1,5 +1,4 @@
-import copy
-from datetime import date, datetime
+from datetime import date
 
 
 class TuitionOperations:
@@ -33,12 +32,11 @@ class TuitionOperations:
 
     @staticmethod
     def payment_month(payment):
-        return payment.get("billing_month") or (payment.get("payment_date") or date.today().isoformat())[:7] + "-01"
+        receipt = payment.get("payment_date")
+        return payment.get("billing_month") or (receipt[:7] + "-01" if receipt else None)
 
-    def _add_payment(self, student_id, class_id, amount, paid_amount, status, payment_date=None, payment_method="Tiền mặt", note="", billing_month=None):
+    def _add_payment(self, student_id, class_id, amount, paid_amount, status, payment_date=None, payment_method=None, note="", billing_month=None):
         payment_id = self.generate_payment_id()
-        if not payment_date and paid_amount > 0:
-            payment_date = datetime.now().strftime("%Y-%m-%d")
 
         new_pay = {
             "id": payment_id,
@@ -63,7 +61,12 @@ class TuitionOperations:
             return "Đã thanh toán"
         return "Thanh toán một phần" if paid_amount else "Chưa thanh toán"
 
-    def record_payment(self, student_id, class_id, amount, paid_amount, status, payment_date=None, payment_method="Tiền mặt", note="", billing_month=None):
+    def roster_payment_status(self, payment):
+        if payment is None:
+            return "Chưa thanh toán"
+        return self.payment_status(payment["amount"], payment["paid_amount"])
+
+    def record_payment(self, student_id, class_id, amount, paid_amount, status, payment_date=None, payment_method=None, note="", billing_month=None):
         if not self._get_raw_student(student_id) or not self._get_raw_class(class_id):
             raise ValueError("Chọn học viên và lớp có trong danh sách.")
         billing_month = billing_month or (payment_date or date.today().isoformat())[:7] + "-01"
@@ -91,28 +94,29 @@ class TuitionOperations:
                 status = self.payment_status(p["amount"], paid_amount)
                 p["paid_amount"] = paid_amount
                 p["status"] = status
-                p["payment_method"] = payment_method if paid_amount else None
+                method = p.get("payment_method") if payment_method is None else payment_method
+                p["payment_method"] = (method or None) if paid_amount else None
                 if not paid_amount:
                     p["payment_date"] = None
                 elif payment_date:
                     p["payment_date"] = payment_date
-                elif not p.get("payment_date"):
-                    p["payment_date"] = datetime.now().strftime("%Y-%m-%d")
                 p["note"] = note.strip()
                 self._save_data()
                 return True
         return False
 
     def get_all_payments(self, status=None, query=None, billing_month=None):
-        payments = copy.deepcopy(self.data.get("payments", []))
+        students = {row["id"]: row for row in self.data["students"]}
+        classes = {row["id"]: row for row in self.data["classes"]}
         result = []
-        for p in payments:
+        for payment in self.data.get("payments", []):
+            p = dict(payment)
             p["billing_month"] = self.payment_month(p)
             if billing_month and p["billing_month"] != billing_month:
                 continue
             p["status"] = self.payment_status(p["amount"], p["paid_amount"])
-            s = self.get_student_by_id(p["student_id"])
-            c = self.get_class_by_id(p["class_id"])
+            s = students.get(p["student_id"])
+            c = classes.get(p["class_id"])
             p["student_name"] = s["name"] if s else "Không rõ"
             p["student_phone"] = s["phone"] if s else ""
             p["class_name"] = c["name"] if c else "Không rõ"

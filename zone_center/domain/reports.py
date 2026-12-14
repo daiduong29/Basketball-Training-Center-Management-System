@@ -24,14 +24,11 @@ class ReportingOperations:
                 if (enrollment.get("enroll_date") or "") > day:
                     continue
                 payment = payments.get((class_id, enrollment["student_id"]))
-                if payment is None:
-                    totals["no_charge"] += 1
-                else:
-                    status = self.payment_status(payment["amount"], payment["paid_amount"])
-                    totals["paid" if status == "Đã thanh toán" else "unpaid"] += 1
+                status = self.roster_payment_status(payment)
+                totals["paid" if status == "Đã thanh toán" else "unpaid"] += 1
 
             item = {"id": class_id, "name": cls["name"], "groups": groups, "paid": totals["paid"], "unpaid": totals["unpaid"],
-                    "no_charge": totals["no_charge"], "schedule": cls.get("schedule") or "",
+                    "schedule": cls.get("schedule") or "",
                     "time": cls.get("training_time") or ""}
             assigned.append(item)
             if today.weekday() in schedule_weekdays(item["schedule"]):
@@ -91,9 +88,11 @@ class ReportingOperations:
         for payment in self.data["payments"]:
             if payment["student_id"] not in student_ids:
                 continue
-            month = self.payment_month(payment)[:7]
-            billed[month] += payment["amount"]
-            collected[month] += payment["paid_amount"]
+            billing_month = self.payment_month(payment)
+            if billing_month:
+                month = billing_month[:7]
+                billed[month] += payment["amount"]
+                collected[month] += payment["paid_amount"]
             if payment.get("payment_date"):
                 received[payment["payment_date"][:7]] += payment["paid_amount"]
 

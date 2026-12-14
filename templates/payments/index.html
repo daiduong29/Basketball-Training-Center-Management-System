@@ -156,7 +156,7 @@
             <div class="text-white small"><i class="fas fa-phone-alt fa-xs me-1 text-gold"></i> {{ p.student_phone }}</div>
           </td>
           <td>
-            <a href="{{ url_for('classes.class_detail', class_id=p.class_id) }}" class="text-gold text-decoration-none hover-underline fw-bold">
+            <a href="{{ url_for('classes.class_detail', class_id=p.class_id, month=billing_month) }}" class="text-gold text-decoration-none hover-underline fw-bold">
               {{ p.class_name }}
             </a>
           </td>
@@ -186,7 +186,7 @@
           <td><span class="text-white fw-bold">{{ p.payment_date|vi_date }}</span></td>
           {% if current_user.role == 'admin' %}
           <td class="text-center">
-            <button type="button" class="btn btn-sm btn-zone-outline py-1 px-3" onclick="openUpdateModal({{ p.id | tojson | forceescape }}, {{ p.student_name | tojson | forceescape }}, {{ p.class_name | tojson | forceescape }}, {{ p.amount | tojson | forceescape }}, {{ p.paid_amount | tojson | forceescape }}, {{ (p.payment_method or 'Tiền mặt') | tojson | forceescape }}, {{ p.note | tojson | forceescape }}, {{ (p.payment_date or '') | tojson | forceescape }})" title="Cập nhật học phí">
+            <button type="button" class="btn btn-sm btn-zone-outline py-1 px-3" onclick="openUpdateModal({{ p.id | tojson | forceescape }}, {{ p.student_name | tojson | forceescape }}, {{ p.class_name | tojson | forceescape }}, {{ p.amount | tojson | forceescape }}, {{ p.paid_amount | tojson | forceescape }}, {{ (p.payment_method or '') | tojson | forceescape }}, {{ p.note | tojson | forceescape }}, {{ (p.payment_date or '') | tojson | forceescape }})" title="Cập nhật học phí">
               <i class="fas fa-edit me-1"></i> Cập nhật
             </button>
           </td>
@@ -244,6 +244,7 @@
             <label class="form-label text-white" for="mStatus">Trạng thái học phí</label>
             <select class="form-select bg-dark text-white border-secondary" id="mStatus" disabled>
               <option value="Đã thanh toán">Đã đóng đủ</option>
+              <option value="Thanh toán một phần">Đóng một phần</option>
               <option value="Chưa thanh toán">Chưa đóng</option>
             </select>
           </div>
@@ -251,6 +252,7 @@
           <div class="mb-3">
             <label class="form-label text-white" for="mMethod">Phương thức đóng</label>
             <select class="form-select bg-dark text-white border-secondary" id="mMethod" name="payment_method">
+              <option value="">Chưa ghi nhận</option>
               <option value="Chuyển khoản QR">Chuyển khoản QR</option>
               <option value="Tiền mặt">Tiền mặt tại quầy</option>
               <option value="Thẻ tín dụng">Thẻ qua máy POS</option>
@@ -287,7 +289,14 @@
     document.getElementById('mPaidAmount').value = paid;
     document.getElementById('mPaidAmount').max = currentTotalFee;
     checkAutoStatus();
-    document.getElementById('mMethod').value = method;
+    const methodSelect = document.getElementById('mMethod');
+    methodSelect.querySelector('[data-stored-method]')?.remove();
+    if (![...methodSelect.options].some(option => option.value === method)) {
+      const stored = new Option(method, method);
+      stored.dataset.storedMethod = '';
+      methodSelect.add(stored);
+    }
+    methodSelect.value = method;
     document.getElementById('mNote').value = note || '';
     const receiptInput = document.getElementById('receipt-date-update');
     receiptInput.value = receiptDate || '';
@@ -304,6 +313,8 @@
     const selStatus = document.getElementById('mStatus');
     if (paid === currentTotalFee) {
       selStatus.value = "Đã thanh toán";
+    } else if (paid > 0 && paid < currentTotalFee) {
+      selStatus.value = "Thanh toán một phần";
     } else {
       selStatus.value = "Chưa thanh toán";
     }

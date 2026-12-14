@@ -45,6 +45,8 @@ class StudentOperations:
                 for p in payments:
                     c = self._get_raw_class(p["class_id"])
                     p["class_name"] = c["name"] if c else "Không rõ lớp"
+                    p["billing_month"] = self.payment_month(p)
+                    p["status"] = self.payment_status(p["amount"], p["paid_amount"])
                 res["payments"] = sorted(payments, key=lambda x: x.get("payment_date") or "1970-01-01", reverse=True)
                 return res
         return None

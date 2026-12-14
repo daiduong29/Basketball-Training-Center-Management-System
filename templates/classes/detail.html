@@ -155,8 +155,6 @@
           <span class="class-roster__mobile-label" aria-hidden="true">Học phí</span>
           {% if paid %}
           <span class="class-fee class-fee--paid">Đã đóng</span>
-          {% elif s.payment_status == 'Chưa tạo học phí' %}
-          <span class="class-fee">Chưa lập học phí</span>
           {% elif s.payment_status == 'Thanh toán một phần' %}
           <span class="class-fee class-fee--partial">Đóng một phần</span>
           {% else %}
@@ -172,7 +170,7 @@
               <input type="hidden" name="billing_month" value="{{ billing_month }}">
               <label for="receipt-{{ s.enrollment_id }}">Ngày đóng</label>
               <input type="date" data-calendar class="form-control form-control-sm" id="receipt-{{ s.enrollment_id }}"
-                     name="payment_date" value="{{ s.payment_date or today_str }}" max="{{ today_str }}" required>
+                     name="payment_date" value="{{ s.payment_date or '' }}" max="{{ today_str }}" required>
               <button type="submit" class="btn btn-sm btn-zone-outline">{{ 'Lưu ngày đóng' if paid else 'Xác nhận' }}</button>
             </form>
           </details>

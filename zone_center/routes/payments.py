@@ -58,11 +58,11 @@ def payment_list():
                               for key in ("id", "student_name", "student_phone", "class_name")))
     ]
 
-    total_collected = sum(p.get("paid_amount", 0) for p in all_payments)
-    total_receivable = sum(p.get("amount", 0) for p in all_payments)
+    total_collected = sum(p["paid_amount"] for p in payments)
+    total_receivable = sum(p["amount"] for p in payments)
     total_debt = max(0, total_receivable - total_collected)
-    paid_count = sum(1 for p in all_payments if p.get("status") in ["Đã thanh toán", "Paid"])
-    unpaid_count = sum(1 for p in all_payments if p.get("status") not in ["Đã thanh toán", "Paid"])
+    paid_count = sum(p["status"] == "Đã thanh toán" for p in payments)
+    unpaid_count = len(payments) - paid_count
     collection_rate = round((total_collected / total_receivable * 100), 1) if total_receivable > 0 else 0
 
     return render_template("payments/index.html", payments=payments, query=query, selected_status=status,
@@ -83,7 +83,7 @@ def payment_record():
     student_id = request.args.get("student_id", "")
     class_id = ""
     paid_amount = "0"
-    payment_date = today
+    payment_date = ""
     if request.method == "POST":
         student_id = request.form.get("student_id", "").strip()
         class_id = request.form.get("class_id", "").strip()
@@ -118,7 +118,7 @@ def payment_record():
 def payment_update(payment_id):
     paid_amount = request.form.get("paid_amount", 0)
     status = request.form.get("status", "Đã thanh toán")
-    payment_method = request.form.get("payment_method", "Chuyển khoản QR")
+    payment_method = request.form.get("payment_method")
     note = request.form.get("note", "").strip()
     month = request.args.get("month")
     receipt_date = request.form.get("payment_date", "")

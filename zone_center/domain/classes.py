@@ -182,7 +182,7 @@ class ClassOperations:
                         # Payment status in this class
                         pay = next((p for p in self.data.get("payments", []) if p["student_id"] == s["id"] and p["class_id"] == class_id
                                     and (billing_month is None or self.payment_month(p) == billing_month)), None)
-                        s_info["payment_status"] = self.payment_status(pay["amount"], pay["paid_amount"]) if pay else "Chưa tạo học phí"
+                        s_info["payment_status"] = self.roster_payment_status(pay)
                         s_info["paid_amount"] = pay["paid_amount"] if pay else 0
                         s_info["payment_date"] = pay.get("payment_date") if pay else None
                         students_in_class.append(s_info)

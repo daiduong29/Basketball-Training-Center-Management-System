@@ -144,6 +144,7 @@
             <tr>
               <th>Mã khoản thu</th>
               <th>Lớp</th>
+              <th>Kỳ học phí</th>
               <th>Học phí</th>
               <th>Đã thu</th>
               <th>Trạng thái</th>
@@ -156,13 +157,16 @@
             <tr>
               <td><span class="badge-id">{{ p.id }}</span></td>
               <td class="text-white fw-bold">{{ p.class_name }}</td>
+              <td>{{ p.billing_month[5:7] ~ '/' ~ p.billing_month[:4] if p.billing_month else '—' }}</td>
               <td class="fw-bold text-white fs-6">{{ p.amount|vi_money }}</td>
               <td class="fw-bold text-success fs-6">{{ p.paid_amount|vi_money }}</td>
               <td>
                 {% if p.status in ['Đã thanh toán', 'Paid'] %}
                   <span class="badge-status badge-paid"><i class="fas fa-check-circle me-1"></i> Đã đóng</span>
+                {% elif p.status == 'Thanh toán một phần' %}
+                  <span class="badge bg-warning text-dark">Đóng một phần</span>
                 {% else %}
-                  <span class="badge-status badge-unpaid"><i class="fas fa-clock me-1"></i> Chưa đóng đủ</span>
+                  <span class="badge-status badge-unpaid"><i class="fas fa-clock me-1"></i> Chưa đóng</span>
                 {% endif %}
               </td>
               <td><span class="text-white fw-bold">{{ p.payment_date|vi_date }}</span></td>
@@ -170,7 +174,7 @@
             </tr>
             {% else %}
             <tr>
-              <td colspan="7" class="text-center py-4 text-white">
+              <td colspan="8" class="text-center py-4 text-white">
                 Học viên này chưa có lịch sử học phí.
               </td>
             </tr>

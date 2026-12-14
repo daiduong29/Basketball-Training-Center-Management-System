@@ -64,7 +64,6 @@
         <div class="d-flex flex-wrap gap-2 small text-muted mt-2">
           <span class="badge text-bg-success">{{ cls.paid }} đã đóng đủ</span>
           <span class="badge text-bg-warning">{{ cls.unpaid }} chưa đóng đủ</span>
-          <span class="badge text-bg-secondary">{{ cls.no_charge }} chưa lập học phí</span>
         </div>
       </div>
       <a class="btn btn-zone-secondary btn-sm" href="{{ url_for('classes.class_detail', class_id=cls.id, month=billing_month, _anchor='class-roster-heading') }}" aria-label="Xem học phí {{ cls.name }}">Xem học phí</a>

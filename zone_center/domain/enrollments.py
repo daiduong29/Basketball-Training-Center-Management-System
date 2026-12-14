@@ -1,4 +1,3 @@
-import copy
 from datetime import datetime
 
 
@@ -129,29 +128,3 @@ class EnrollmentOperations:
                 self._save_data()
                 return True, "Đã rút học viên khỏi lớp."
         return False, "Không tìm thấy bản ghi ghi danh."
-
-    def get_all_enrollments(self, class_id=None, student_id=None, status=None):
-        enrolls = copy.deepcopy(self.data.get("enrollments", []))
-        result = []
-        for e in enrolls:
-            s = self.get_student_by_id(e["student_id"])
-            c = self.get_class_by_id(e["class_id"])
-            e["student_name"] = s["name"] if s else "Học viên không tồn tại"
-            e["student_phone"] = s["phone"] if s else ""
-            e["class_name"] = c["name"] if c else "Lớp không tồn tại"
-            e["class_level"] = c["level"] if c else ""
-            e["tuition_fee"] = c["tuition_fee"] if c else 0
-
-            # Payment
-            pay = next((p for p in self.data.get("payments", []) if p["student_id"] == e["student_id"] and p["class_id"] == e["class_id"]), None)
-            e["payment_status"] = pay["status"] if pay else "Chưa có"
-
-            if class_id and e["class_id"] != class_id:
-                continue
-            if student_id and e["student_id"] != student_id:
-                continue
-            if status and e.get("status") != status:
-                continue
-            result.append(e)
-
-        return sorted(result, key=lambda x: x.get("enroll_date") or "", reverse=True)

@@ -4,7 +4,7 @@ from json import JSONDecodeError
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zone_center import create_app
-from data_manager import DataManager
+from zone_center.store import DataManager
 
 class ZoneSportCenterTestCase(unittest.TestCase):
     def setUp(self):
@@ -367,13 +367,13 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         ]
         scheduled, assigned = self.db.get_coach_overview("HLV001", today)
         row = next(row for row in scheduled if row["id"] == "LH001")
-        self.assertEqual((row["groups"], row["marked"], row["roster_count"], row["unpaid"], row["no_charge"]),
-                         (["Nhỏ"], 1, 1, 0, 1))
+        self.assertEqual((row["groups"], row["marked"], row["roster_count"], row["unpaid"]),
+                         (["Nhỏ"], 1, 1, 1))
         self.assertEqual(row["paid"], 0)
         self.db.data["payments"][0]["billing_month"] = "2026-12-01"
         _, updated = self.db.get_coach_overview("HLV001", today)
         updated_row = next(row for row in updated if row["id"] == "LH001")
-        self.assertEqual((updated_row["paid"], updated_row["unpaid"], updated_row["no_charge"]), (1, 0, 0))
+        self.assertEqual((updated_row["paid"], updated_row["unpaid"]), (1, 0))
         self.assertNotIn("LH003", [row["id"] for row in assigned])
         self.assertNotIn("LH001", [row["id"] for row in self.db.get_coach_overview("HLV001", today + timedelta(days=1))[0]])
         html = self.login("coach_nam", "coach123").get_data(as_text=True)
@@ -539,6 +539,8 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         invoice = next(p for p in self.db.get_all_payments() if p["student_id"] == "HV002" and p["class_id"] == "LH001")
         self.assertEqual(invoice["remaining"], 50)
         self.assertEqual(invoice["status"], "Thanh toán một phần")
+        self.assertIsNone(invoice["payment_date"])
+        self.assertIsNone(invoice["payment_method"])
         self.assertIn("đã có khoản học phí".encode(), self.post("/payments/record", form).data)
         response = self.post(f"/payments/{invoice['id']}/update", {
             "paid_amount": str(fee), "status": "Unpaid", "payment_method": "Tiền mặt", "note": "Balance received",
@@ -548,6 +550,19 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         self.assertEqual(saved["status"], "Đã thanh toán")
         self.assertEqual(saved["remaining"], 0)
         self.assertEqual(saved["note"], "Balance received")
+        self.assertIsNone(saved["payment_date"])
+
+    def test_payment_dashboard_totals_match_the_filtered_rows(self):
+        self.login("admin", "admin123")
+        self.db.data["payments"] = []
+        month = "2026-12"
+        self.db.record_payment("HV001", "LH001", 500000, 500000, None, "2026-12-01", billing_month=month + "-01")
+        self.db.record_payment("HV002", "LH001", 800000, 0, None, billing_month=month + "-01")
+        page = self.client.get(f"/payments?month={month}&status=Đã thanh toán").get_data(as_text=True)
+        self.assertIn("1 khoản học phí", page)
+        self.assertIn("500.000 đ", page)
+        self.assertNotIn("1.300.000 đ", page)
+        self.assertNotIn("800.000 đ", page)
 
     def test_profile_syncs_and_legacy_password_is_migrated(self):
         user = self.db.get_user_by_username("coach_nam")
