@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set default_capacities = {'Phong trào': 40, 'Năng khiếu': 15} %}
 
 {% block title %}{{ 'Sửa lớp' if is_edit else 'Thêm lớp mới' }} - ZONE SPORT CENTER{% endblock %}
 
@@ -91,7 +92,7 @@
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="form-label text-white" for="max_students">Sĩ số tối đa <span class="text-danger">*</span></label>
-              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="max_students" name="max_students" min="1" max="50" value="{{ request.form.get('max_students', cl.max_students if is_edit else '15') }}" required>
+              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="max_students" name="max_students" min="{{ [1, cl.current_students]|max if is_edit else 1 }}" max="50" value="{{ request.form.get('max_students', cl.max_students if is_edit else default_capacities.get(selected_program, 15)) }}" required>
             </div>
             <div class="col-md-6">
               <label class="form-label text-white" for="tuition_fee">Học phí tháng (đ) <span class="text-danger">*</span></label>
@@ -134,13 +135,17 @@
 {% if not is_edit %}
 <script>
   const programSelector = document.getElementById('program_type');
+  const capacityInput = document.getElementById('max_students');
+  const capacities = {{ default_capacities|tojson }};
+  const defaultCapacity = (program) => String(capacities[program] ?? 15);
   const tuitionInput = document.getElementById('tuition_fee');
   const defaultTuition = (program) => program === 'Năng khiếu' ? '800000' : '500000';
-  let previousDefault = defaultTuition(programSelector.value);
+  let previousProgram = programSelector.value;
   programSelector.addEventListener('change', () => {
-    const nextDefault = defaultTuition(programSelector.value);
-    if (tuitionInput.value === previousDefault) tuitionInput.value = nextDefault;
-    previousDefault = nextDefault;
+    const program = programSelector.value;
+    if (capacityInput.value === defaultCapacity(previousProgram)) capacityInput.value = defaultCapacity(program);
+    if (tuitionInput.value === defaultTuition(previousProgram)) tuitionInput.value = defaultTuition(program);
+    previousProgram = program;
     const hasGroups = programSelector.value === 'Phong trào';
     document.querySelectorAll('[data-optional-coach]').forEach((slot) => {
       slot.hidden = !hasGroups;
