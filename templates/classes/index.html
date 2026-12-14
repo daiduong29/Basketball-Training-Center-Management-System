@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'classes/_coach_assignments.html' import coach_assignments %}
 
 {% block title %}Lớp bóng rổ - ZONE SPORT CENTER{% endblock %}
 
@@ -22,36 +23,25 @@
 <!-- Filters Card -->
 <div class="zone-card mb-4 p-3 border-2">
   <form method="GET" action="{{ url_for('classes.class_list') }}" class="row g-2 align-items-center">
-    <div class="col-md-4">
+    <div class="col-md-7">
       <div class="input-group input-group-lg">
         <span class="input-group-text bg-dark border-secondary text-gold"><i class="fas fa-search"></i></span>
         <input type="text" name="q" class="form-control bg-dark text-white border-secondary" placeholder="Tìm theo tên hoặc mã lớp…" value="{{ query or '' }}">
       </div>
     </div>
     <div class="col-md-3">
-      <select name="level" class="form-select form-select-lg bg-dark text-white border-secondary">
+      <select name="level" aria-label="Trình độ" class="form-select form-select-lg bg-dark text-white border-secondary">
         <option value="">Tất cả trình độ</option>
-        <option value="Beginner" {% if selected_level == 'Beginner' %}selected{% endif %}>Cơ bản</option>
-        <option value="Intermediate" {% if selected_level == 'Intermediate' %}selected{% endif %}>Trung cấp</option>
-        <option value="Advanced" {% if selected_level == 'Advanced' %}selected{% endif %}>Nâng cao</option>
-        {% for value in ['Phong trào', 'U13', 'U15'] %}
-        <option value="{{ value }}" {% if selected_level == value %}selected{% endif %}>{{ value }}</option>
+        {% for value, label in levels.items() %}
+        <option value="{{ value }}" {% if selected_level == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-3">
-      <select name="status" class="form-select form-select-lg bg-dark text-white border-secondary">
-        <option value="">Tất cả trạng thái</option>
-        <option value="Đang học" {% if selected_status == 'Đang học' %}selected{% endif %}>Đang học</option>
-        <option value="Đang mở đăng ký" {% if selected_status == 'Đang mở đăng ký' %}selected{% endif %}>Đang mở đăng ký</option>
-        <option value="Đã kết thúc" {% if selected_status == 'Đã kết thúc' %}selected{% endif %}>Đã kết thúc</option>
       </select>
     </div>
     <div class="col-md-2 d-flex gap-2">
       <button type="submit" class="btn btn-zone-primary w-100">
         <i class="fas fa-filter me-1"></i> LỌC
       </button>
-      {% if query or selected_level or selected_status %}
+      {% if query or selected_level %}
       <a href="{{ url_for('classes.class_list') }}" class="btn btn-zone-secondary" title="Bỏ bộ lọc">
         <i class="fas fa-times"></i>
       </a>
@@ -66,13 +56,8 @@
   <div class="col-lg-6 col-xl-4">
     <div class="zone-card h-100 d-flex flex-column border-2">
       <div class="zone-card-header d-flex justify-content-between align-items-center">
-        <div>
-          <span class="badge-id me-1">{{ cl.id }}</span>
-          <span class="badge-level {{ cl.level }}">{{ cl.level|vi_label }}</span>
-        </div>
-        <span class="badge {% if cl.status in ['Đang học', 'In Progress', 'Active'] %}bg-success text-white{% elif cl.status in ['Đang mở đăng ký', 'Open', 'Enrolling'] %}bg-warning text-dark{% else %}bg-secondary text-white{% endif %} fw-bold px-3 py-1 fs-7">
-          {{ cl.status|vi_label }}
-        </span>
+        <span class="badge-id">{{ cl.id }}</span>
+        <span class="badge-level {{ 'Advanced' if cl|class_level_label == 'Năng khiếu' else 'Beginner' }}">{{ cl|class_level_label }}</span>
       </div>
 
       <div class="zone-card-body flex-grow-1 p-3">
@@ -83,17 +68,17 @@
         </h5>
 
         <div class="mb-3">
-          <div class="py-2 border-bottom border-secondary d-flex justify-content-between align-items-center">
+          <div class="py-2 border-bottom border-secondary d-flex justify-content-between align-items-start gap-2">
             <span class="text-white"><i class="fas fa-user-shield text-gold me-2"></i>HLV phụ trách</span>
-            <span class="text-gold fw-bold fs-6">{{ cl.coach_name }}</span>
+            <div class="text-gold fw-bold fs-6 text-end">{{ coach_assignments(cl) }}</div>
           </div>
           <div class="py-2 border-bottom border-secondary d-flex justify-content-between align-items-center">
             <span class="text-white"><i class="fas fa-clock text-gold me-2"></i>Lịch học</span>
             <span class="text-white fw-bold">{{ cl.schedule or 'Chờ xác nhận' }}</span>
           </div>
-          <div class="py-2 border-bottom border-secondary d-flex justify-content-between align-items-center">
-            <span class="text-white"><i class="fas fa-map-marker-alt text-gold me-2"></i>Sân tập</span>
-            <span class="text-white fw-bold">{{ cl.location or 'Sân tập Zone Sport Center' }}</span>
+          <div class="py-2 border-bottom border-secondary d-flex justify-content-between align-items-center gap-2">
+            <span class="text-white"><i class="far fa-clock text-gold me-2" aria-hidden="true"></i>Giờ học</span>
+            <span class="text-white text-end fw-bold">{{ cl.training_time or 'Chờ xác nhận' }}</span>
           </div>
           <div class="py-2 border-bottom border-secondary d-flex justify-content-between align-items-center">
             <span class="text-white"><i class="fas fa-money-bill-wave text-gold me-2"></i>Học phí</span>
@@ -104,7 +89,7 @@
         <!-- Capacity Progress -->
         <div class="p-2 bg-dark rounded border border-secondary mb-2">
           <div class="d-flex justify-content-between text-white fw-bold small mb-1">
-            <span>Sĩ số lớp</span>
+            <span>Sĩ số toàn lớp</span>
             <span class="{% if cl.current_students >= cl.max_students %}text-danger{% else %}text-gold{% endif %}">
               {{ cl.current_students }} / {{ cl.max_students }} học viên ({{ cl.fill_percentage }}%)
             </span>
@@ -125,7 +110,7 @@
 
       <div class="zone-card-header bg-dark border-top py-2 px-3 d-flex justify-content-between align-items-center">
         <a href="{{ url_for('classes.class_detail', class_id=cl.id) }}" class="btn btn-sm btn-zone-outline">
-          <i class="fas fa-users me-1"></i> Danh sách học viên ({{ cl.current_students }})
+          <i class="fas fa-users me-1"></i> {{ 'Học viên phụ trách' if current_user.role == 'coach' else 'Danh sách học viên' }} ({{ cl.roster_count }})
         </a>
         {% if current_user.role == 'admin' %}
         <div class="btn-group btn-group-sm">

@@ -38,20 +38,20 @@ def logout():
 @bp.route("/profile", methods=["GET", "POST"])
 @login_required
 def user_profile():
+    is_edit = request.args.get("edit") == "1"
+    profile = g.user
     if request.method == "POST":
-        full_name = request.form.get("full_name", "").strip()
-        email = request.form.get("email", "").strip()
-        phone = request.form.get("phone", "").strip()
-        bio = request.form.get("bio", "").strip()
+        profile = {field: request.form.get(field, "").strip() for field in ("full_name", "email", "phone", "bio")}
 
-        if not full_name or not email or not phone:
+        if not all(profile[field] for field in ("full_name", "email", "phone")):
+            is_edit = True
             flash("Vui lòng điền các mục bắt buộc.", "danger")
         else:
-            db.update_user_profile(g.user["id"], full_name, email, phone, bio)
+            db.update_user_profile(g.user["id"], **profile)
             flash("Đã cập nhật hồ sơ.", "success")
             return redirect(url_for("accounts.user_profile"))
 
-    return render_template("profile.html", active_page="profile")
+    return render_template("profile.html", is_edit=is_edit, profile=profile, active_page="profile")
 
 
 @bp.route("/change-password", methods=["GET", "POST"])

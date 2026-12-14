@@ -1,0 +1,14 @@
+{% macro coach_assignments(cl) %}
+  {% if cl.coach_groups or cl.unassigned_coaches %}
+  <ul class="list-unstyled d-grid gap-1 mb-0">
+    {% for group in cl.coach_groups %}
+    <li><span class="text-white fw-normal">Nhóm {{ group.name }} · </span>{{ group.coach_names|join(', ') or 'Chưa phân công' }}</li>
+    {% endfor %}
+    {% if cl.unassigned_coaches %}
+    <li><span class="text-white fw-normal">Chưa có nhóm · </span>{{ cl.unassigned_coaches|join(', ') }}</li>
+    {% endif %}
+  </ul>
+  {% else %}
+  {{ cl.coach_name }}
+  {% endif %}
+{% endmacro %}

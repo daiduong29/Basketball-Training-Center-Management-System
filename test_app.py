@@ -31,6 +31,15 @@ class ZoneSportCenterTestCase(unittest.TestCase):
     def logout(self):
         return self.post('/logout', follow_redirects=True)
 
+    def set_up_grouped_class(self):
+        cl = next(row for row in self.db.data["classes"] if row["id"] == "LH001")
+        cl["program_type"] = "Phong trào"
+        self.db.data["class_coaches"] = [{"class_id": cl["id"], "coach_id": coach_id}
+                                         for coach_id in ("HLV001", "HLV002")]
+        self.db.save_group(cl["id"], "small", ["HLV001"])
+        self.db.save_group(cl["id"], "large", ["HLV002"])
+        return cl
+
     def test_01_login_and_logout(self):
         print("Testing Login & Logout...")
         # Bad login
@@ -155,13 +164,16 @@ class ZoneSportCenterTestCase(unittest.TestCase):
             'max_students': '2',
             'tuition_fee': '1500000',
             'status': 'Đang mở đăng ký',
-            'schedule': 'Sat - Sun (15:00 - 16:30)',
+            'schedule': 'Sat - Sun',
+            'training_time': '15:00–16:30',
             'location': 'Zone VIP Court',
             'description': 'Small camp with 2 trainees'
         }, follow_redirects=True)
         self.assertEqual(res.status_code, 200)
 
         cl = next(c for c in self.db.get_all_classes() if c['name'] == 'Small Group Test Camp')
+        self.assertEqual(cl['training_time'], '15:00–16:30')
+        self.assertIn('15:00–16:30'.encode(), res.data)
 
         # 2. Enroll student 1
         res = self.post('/enrollments/register', data={
@@ -226,10 +238,43 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         self.assertIn("BIỂU ĐỒ THU HỌC PHÍ THEO THÁNG".encode('utf-8'), res.data)
         print("-> Payments & Reports: PASSED")
 
-    def test_attendance_is_out_of_scope(self):
+    def test_attendance_scopes_coach_and_admin_to_their_roles(self):
+        cl = self.set_up_grouped_class()
+        placements = [row for row in self.db.data["enrollments"] if row["class_id"] == cl["id"]]
+        placements[0]["group_code"] = "small"
+        placements[1]["group_code"] = "large"
+        own, other = (row["student_id"] for row in placements[:2])
+        day = date.today().isoformat()
+        path = f"/attendance?class_id={cl['id']}&date={day}"
+        self.assertEqual(self.client.get(path).status_code, 302)
         self.login("coach_nam", "coach123")
-        self.assertEqual(self.client.get("/attendance").status_code, 404)
-        self.assertNotIn("Điểm danh".encode(), self.client.get("/classes/LH001").data)
+        html = self.client.get(path).get_data(as_text=True)
+        self.assertIn(f'name="status-{own}"', html)
+        self.assertNotIn(f'name="status-{other}"', html)
+        self.assertEqual(self.client.get(f"/attendance?class_id=LH003&date={day}").status_code, 403)
+        self.assertEqual(self.client.get(f"/attendance?class_id=LH001&date={date.today() + timedelta(days=1)}").status_code, 400)
+        self.assertEqual(self.post(path, {f"status-{own}": "Có mặt", f"status-{other}": "Có mặt"}).status_code, 403)
+        self.assertFalse(any(row["date"] == day for row in self.db.data["attendances"]))
+
+        self.post(path, {f"status-{own}": "Có mặt"})
+        self.post(path, {f"status-{own}": "Có mặt"})
+        self.post(path, {f"status-{own}": "Vắng có phép", f"previous-{own}": "Có mặt"})
+        response = self.post(path, {f"status-{own}": "Vắng không phép", f"previous-{own}": "Có mặt"}, follow_redirects=True)
+        self.assertIn("Buổi học vừa được cập nhật", response.get_data(as_text=True))
+        saved = [row for row in self.db.data["attendances"] if row["date"] == day]
+        self.assertEqual([(row["student_id"], row["status"], row["group_code"]) for row in saved],
+                         [(own, "Vắng có phép", "small")])
+
+        self.db.transfer_group(placements[0]["id"], "large")
+        self.logout()
+        self.login("admin", "admin123")
+        html = self.client.get(path).get_data(as_text=True)
+        self.assertIn("Vắng có phép", html)
+        self.assertIn("Các buổi đã điểm danh", html)
+        self.assertIn("Nhóm Nhỏ", html)
+        self.assertNotIn("Lưu điểm danh", html)
+        self.assertEqual(self.post(path, {f"status-{own}": "Có mặt"}).status_code, 403)
+        self.assertEqual(self.client.get("/enrollments").location, "/classes")
 
     def test_form_token_required_for_mutation(self):
         self.login("admin", "admin123")
@@ -237,24 +282,69 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         self.assertEqual(self.client.post("/students/HV001/delete").status_code, 400)
         self.assertIsNotNone(self.db.get_student_by_id("HV001"))
 
+    def test_new_class_assigns_selected_coaches_to_groups(self):
+        self.login("admin", "admin123")
+        data = {"name": "Lớp kiểm thử", "program_type": "Phong trào", "max_students": "15",
+                "tuition_fee": "800000", "coach_id": "HLV001", "coach_id_2": "HLV002"}
+        for third_coach, expected in [("", {"small": "HLV001", "large": "HLV002"}),
+                                      ("HLV003", {"small": "HLV001", "medium": "HLV002", "large": "HLV003"})]:
+            response = self.post("/classes/new", {**data, "coach_id_3": third_coach})
+            self.assertEqual(response.status_code, 302)
+            class_id = response.location.rsplit("/", 1)[-1]
+            groups = self.db.get_groups(class_id)
+            self.assertEqual({code: group["coach_ids"] for code, group in groups.items()},
+                             {code: [coach] for code, coach in expected.items()})
+        duplicate = self.post("/classes/new", {**data, "coach_id_3": "HLV002"})
+        self.assertIn("Mỗi HLV chỉ được chọn một lần.", duplicate.get_data(as_text=True))
+        self.assertEqual(len([cl for cl in self.db.get_all_classes() if cl["name"] == data["name"]]), 2)
+
+    def test_group_assignment_restricts_coaches_to_the_class(self):
+        self.set_up_grouped_class()
+        self.login("admin", "admin123")
+        path = "/classes/LH001/groups"
+        html = self.client.get(path).get_data(as_text=True)
+        self.assertIn('name="coach_ids" value="HLV002"', html)
+        self.assertNotIn('name="coach_ids" value="HLV003"', html)
+
+        response = self.post(path, {"group_code": "large", "coach_ids": ["HLV002", "HLV003"]}, follow_redirects=True)
+        self.assertIn("Chỉ được phân công HLV phụ trách lớp này.", response.get_data(as_text=True))
+        self.assertEqual(self.db.get_groups("LH001")["large"]["coach_ids"], ["HLV002"])
+
+        cl = self.db.get_class_by_id("LH001")
+        fields = {"name": cl["name"], "max_students": cl["max_students"], "tuition_fee": cl["tuition_fee"]}
+        edit_path = "/classes/LH001/edit"
+        response = self.post(edit_path, {**fields, "class_coach_ids": ["HLV001"]})
+        self.assertIn("Hãy đổi phân công nhóm", response.get_data(as_text=True))
+        response = self.post(edit_path, {**fields, "class_coach_ids": ["HLV001", "HLV002", "HLV003"]})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('name="coach_ids" value="HLV003"', self.client.get(path).get_data(as_text=True))
+        self.post(path, {"group_code": "large", "coach_ids": ["HLV002", "HLV003"]})
+        self.assertCountEqual(self.db.get_groups("LH001")["large"]["coach_ids"], ["HLV002", "HLV003"])
+        detail = self.client.get("/classes/LH001").get_data(as_text=True)
+        for value in ("Nhóm Lớn", ", ".join(self.db.get_groups("LH001")["large"]["coach_names"])):
+            self.assertIn(value, detail)
+
     def test_coach_cannot_access_other_class_or_admin_pages(self):
         self.login("coach_nam", "coach123")
         for path in ("/classes/LH003", "/coaches", "/enrollments", "/students/HV001"):
             self.assertEqual(self.client.get(path).status_code, 403)
 
     def test_coach_roster_is_filtered_by_training_group(self):
-        cl = next(row for row in self.db.data["classes"] if row["id"] == "LH001")
-        cl["program_type"] = "Phong trào"
-        self.db.save_group("LH001", "small", ["HLV001"])
-        self.db.save_group("LH001", "large", ["HLV002"])
+        cl = self.set_up_grouped_class()
         enrollments = [row for row in self.db.data["enrollments"] if row["class_id"] == "LH001"]
         enrollments[0]["group_code"] = "small"
         enrollments[1]["group_code"] = "large"
         small = self.db.get_student_by_id(enrollments[0]["student_id"])
         large = self.db.get_student_by_id(enrollments[1]["student_id"])
         self.login("coach_nam", "coach123")
+        class_list = self.client.get("/classes?q=LH001").get_data(as_text=True)
+        total_and_capacity = f'{len(enrollments)} / {cl["max_students"]}'
+        self.assertIn(total_and_capacity, class_list)
+        self.assertIn("Học viên phụ trách (1)", class_list)
         roster = self.client.get("/classes/LH001")
         self.assertEqual(roster.status_code, 200)
+        self.assertIn(total_and_capacity.encode(), roster.data)
+        self.assertIn("1 Học viên".encode(), roster.data)
         self.assertIn(small["name"].encode(), roster.data)
         self.assertNotIn(large["name"].encode(), roster.data)
 
@@ -269,11 +359,41 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         self.assertEqual(self.db.get_all_payments(billing_month="2099-01-01")[0]["paid_amount"], 300000)
         self.assertEqual(self.db.get_all_payments(billing_month="2099-02-01")[0]["paid_amount"], 0)
 
+    def test_class_roster_month_picker_keeps_billing_month(self):
+        self.login("admin", "admin123")
+        page = self.client.get("/classes/LH001?month=2026-01").get_data(as_text=True)
+        self.assertIn('href="/classes/LH001?month=2025-12"', page)
+        self.assertIn('href="/classes/LH001?month=2026-02"', page)
+        self.assertIn('name="billing_month" value="2026-01"', page)
+        selected = self.client.get("/classes/LH001?month_number=12&year=2026")
+        self.assertEqual(selected.status_code, 302)
+        self.assertEqual(selected.location, "/classes/LH001?month=2026-12")
+        self.assertEqual(self.client.get("/classes/LH001?month_number=13&year=2026").status_code, 400)
+
+    def test_roster_student_edit_dialog(self):
+        self.login("coach_nam", "coach123")
+        coach_id = self.db.get_user_by_username("coach_nam")["coach_id"]
+        student_id = next(e["student_id"] for e in self.db.data["enrollments"]
+                          if e["class_id"] == "LH001" and self.db.coach_can_edit_student(coach_id, e["student_id"]))
+        original = self.db.get_student_by_id(student_id)
+        url = f"/students/{student_id}/edit?class_id=LH001&month=2026-12"
+        roster = self.client.get("/classes/LH001?month=2026-12").get_data(as_text=True)
+        self.assertIn("data-student-dialog", roster)
+        dialog = self.client.get(url + "&dialog=1").get_data(as_text=True)
+        self.assertIn('class="student-dialog__form"', dialog)
+        self.assertNotIn('name="status"', dialog)
+
+        data = {"name": "Học viên đã cập nhật", "gender": "Male", "phone": original["phone"]}
+        invalid = self.post(url + "&dialog=1", {**data, "phone": ""})
+        self.assertEqual(invalid.status_code, 422)
+        self.assertIn(data["name"], invalid.get_data(as_text=True))
+        self.assertEqual(self.db.get_student_by_id(student_id)["name"], original["name"])
+        self.assertEqual(self.post(url + "&dialog=1", data).status_code, 204)
+        self.assertEqual(self.db.get_student_by_id(student_id)["name"], data["name"])
+        self.assertEqual(self.post(url, data).location, "/classes/LH001?month=2026-12")
+
     def test_admin_and_assigned_coach_can_record_full_tuition_and_receipt_date(self):
-        cl = next(row for row in self.db.data["classes"] if row["id"] == "LH001")
-        cl["program_type"] = "Phong trào"
-        self.db.save_group("LH001", "small", ["HLV001"])
-        self.db.save_group("LH001", "large", ["HLV002"])
+        cl = self.set_up_grouped_class()
         assigned, unassigned, *_ = [row for row in self.db.data["enrollments"] if row["class_id"] == "LH001"]
         assigned["group_code"], unassigned["group_code"] = "small", "large"
         self.login("coach_nam", "coach123")
@@ -306,11 +426,8 @@ class ZoneSportCenterTestCase(unittest.TestCase):
         self.assertEqual(len(self.db.get_all_payments(billing_month=month + "-01")), 2)
 
     def test_coach_can_register_edit_transfer_and_withdraw_in_assigned_groups(self):
-        cl = next(row for row in self.db.data["classes"] if row["id"] == "LH001")
-        cl["program_type"] = "Phong trào"
-        self.db.save_group("LH001", "small", ["HLV001"])
+        self.set_up_grouped_class()
         self.db.save_group("LH001", "medium", ["HLV001"])
-        self.db.save_group("LH001", "large", ["HLV002"])
         self.login("coach_nam", "coach123")
         roster = self.client.get("/classes/LH001")
         self.assertIn("Thêm học viên".encode(), roster.data)
@@ -359,19 +476,20 @@ class ZoneSportCenterTestCase(unittest.TestCase):
 
     def test_payment_amount_determines_status(self):
         self.login("admin", "admin123")
+        fee = self.db.get_class_by_id("LH001")["tuition_fee"]
         form = {"student_id": "HV002", "class_id": "LH001", "amount": "100",
-                "paid_amount": "101", "status": "Paid"}
+                "paid_amount": str(fee + 1), "status": "Paid"}
         count = len(self.db.get_all_payments())
         self.assertIn("Số tiền đã đóng phải từ 0".encode(), self.post("/payments/record", form).data)
         self.assertEqual(len(self.db.get_all_payments()), count)
-        form["paid_amount"] = "50"
+        form["paid_amount"] = str(fee - 50)
         self.assertEqual(self.post("/payments/record", form).status_code, 302)
         invoice = next(p for p in self.db.get_all_payments() if p["student_id"] == "HV002" and p["class_id"] == "LH001")
         self.assertEqual(invoice["remaining"], 50)
         self.assertEqual(invoice["status"], "Thanh toán một phần")
         self.assertIn("đã có khoản học phí".encode(), self.post("/payments/record", form).data)
         response = self.post(f"/payments/{invoice['id']}/update", {
-            "paid_amount": "100", "status": "Unpaid", "payment_method": "Tiền mặt", "note": "Balance received",
+            "paid_amount": str(fee), "status": "Unpaid", "payment_method": "Tiền mặt", "note": "Balance received",
         })
         self.assertEqual(response.status_code, 302)
         saved = next(p for p in DataManager(self.db.data_file).get_all_payments() if p["id"] == invoice["id"])

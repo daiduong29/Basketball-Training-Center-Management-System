@@ -11,12 +11,14 @@ SCHEMA = "zone_sport_center"
 TABLES = {
     "coaches": (("id",), "id name phone email experience specialty bio status"),
     "students": (("id",), "id name gender phone created_date status note"),
-    "classes": (("id",), "id name level coach_id max_students tuition_fee status schedule location description program_type"),
+    "classes": (("id",), "id name level coach_id max_students tuition_fee status schedule location description program_type training_time"),
     "users": (("id",), "id username password_hash role full_name email phone coach_id avatar bio session_id"),
+    "class_coaches": (("class_id", "coach_id"), "class_id coach_id"),
     "training_groups": (("class_id", "group_code"), "class_id group_code name"),
     "training_group_coaches": (("class_id", "group_code", "coach_id"), "class_id group_code coach_id"),
     "enrollments": (("id",), "id student_id class_id enroll_date status group_code"),
     "payments": (("id",), "id student_id class_id billing_month amount paid_amount status payment_date payment_method note"),
+    "attendances": (("id",), "id class_id student_id date status group_code"),
 }
 
 

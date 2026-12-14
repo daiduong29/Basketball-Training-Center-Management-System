@@ -6,6 +6,7 @@ from threading import RLock
 
 from .demo_data import get_initial_seed_data
 from .domain.accounts import AccountOperations
+from .domain.attendance import AttendanceOperations
 from .domain.students import StudentOperations
 from .domain.coaches import CoachOperations
 from .domain.classes import ClassOperations
@@ -19,6 +20,7 @@ DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "database.json"
 
 class DataManager(
     AccountOperations,
+    AttendanceOperations,
     StudentOperations,
     CoachOperations,
     ClassOperations,

@@ -8,6 +8,7 @@ from psycopg2 import OperationalError
 from werkzeug.exceptions import HTTPException
 
 from .localization import vi_date, vi_label, vi_money
+from .domain.classes import class_level_label
 from .store import DATA_FILE, DataManager
 from .postgres import PostgresStore
 from .web import register_request_hooks
@@ -41,11 +42,11 @@ def create_app(*, store=None, config=None):
 
     app.extensions["zone_store_factory"] = make_store
     register_request_hooks(app)
-    for formatter in (vi_date, vi_label, vi_money):
+    for formatter in (vi_date, vi_label, vi_money, class_level_label):
         app.add_template_filter(formatter)
 
-    from .routes import accounts, classes, coaches, dashboard, enrollments, payments, students
-    for module in (accounts, dashboard, students, coaches, classes, enrollments, payments):
+    from .routes import accounts, attendance, classes, coaches, dashboard, enrollments, payments, students
+    for module in (accounts, dashboard, students, coaches, classes, enrollments, payments, attendance):
         app.register_blueprint(module.bp)
 
     @app.errorhandler(OperationalError)

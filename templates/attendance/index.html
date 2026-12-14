@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Điểm danh - Zone Sport Center{% endblock %}
+{% block content %}
+<h1 class="h2 mb-3">Điểm danh</h1>
+{% if classes %}
+<section class="zone-card p-3 p-md-4 mb-3" aria-label="Chọn buổi học">
+  <form method="GET" action="{{ url_for('attendance.attendance_view') }}" class="row g-3 align-items-end">
+    <div class="col-sm-6 col-lg-5">
+      <label class="form-label" for="attendance-class">Lớp</label>
+      <select class="form-select" id="attendance-class" name="class_id" required>
+        {% for item in classes %}
+        <option value="{{ item.id }}"{% if cl.id == item.id %} selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <label class="form-label" for="attendance-date">Ngày học</label>
+      <input class="form-control" type="date" data-calendar id="attendance-date" name="date" value="{{ day }}" max="{{ today_str }}" required>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-zone-primary">{{ 'Xem danh sách' if can_mark else 'Xem điểm danh' }}</button>
+    </div>
+  </form>
+  {% if dates %}
+  <details class="mt-3">
+    <summary class="link-warning">Các buổi đã điểm danh ({{ dates|length }})</summary>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      {% for saved_day in dates %}
+      <a class="btn btn-zone-secondary btn-sm" href="{{ url_for('attendance.attendance_view', class_id=cl.id, date=saved_day) }}"{% if saved_day == day %} aria-current="date"{% endif %}>{{ saved_day|vi_date }}</a>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+</section>
+
+<section class="zone-card" aria-labelledby="attendance-roster-heading">
+  <div class="zone-card-header d-flex flex-wrap align-items-center gap-2">
+    <div>
+      <h2 id="attendance-roster-heading" class="h5 mb-1">{{ cl.name }}</h2>
+      <span class="small text-muted">{{ day|vi_date }}{% if cl.training_time %} · {{ cl.training_time }}{% endif %}</span>
+    </div>
+    <a class="btn btn-zone-secondary btn-sm" href="{{ url_for('classes.class_detail', class_id=cl.id) }}">Chi tiết lớp</a>
+  </div>
+  {% if roster %}
+  <div class="px-3 px-md-4 py-3">
+    {% if can_mark %}
+    <form method="POST" action="{{ url_for('attendance.attendance_view', class_id=cl.id, date=day) }}" id="attendance-roster">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    {% endif %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 border-bottom border-secondary">
+      <div class="d-flex flex-wrap gap-2 align-items-center small">
+        <span class="badge text-bg-success">Có mặt {{ counts['Có mặt'] }}</span>
+        <span class="badge text-bg-warning">Vắng có phép {{ counts['Vắng có phép'] }}</span>
+        <span class="badge text-bg-danger">Vắng không phép {{ counts['Vắng không phép'] }}</span>
+        <span class="text-muted">{{ roster|length - (counts.values()|sum) }} chưa điểm danh</span>
+      </div>
+      {% if can_mark %}
+      <button class="btn btn-zone-secondary btn-sm d-none" type="button" id="attendance-fill">Đánh dấu có mặt cho các dòng trống</button>
+      {% endif %}
+    </div>
+    <ul class="list-unstyled mb-0">
+      {% for row in roster %}
+      <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom border-secondary">
+        <div>
+          <span class="fw-semibold" id="attendance-name-{{ row.student_id }}">{{ row.name }}</span>
+          <span class="d-block small text-muted">{{ row.student_id }}{% if row.group_name %} · Nhóm {{ row.group_name }}{% endif %}</span>
+        </div>
+        {% if can_mark %}
+        <input type="hidden" name="previous-{{ row.student_id }}" value="{{ row.status }}">
+        <select class="form-select form-select-sm w-auto" name="status-{{ row.student_id }}" aria-labelledby="attendance-name-{{ row.student_id }}">
+          {% if not row.status %}<option value="">Chưa điểm danh</option>{% endif %}
+          {% for status in statuses %}
+          <option value="{{ status }}"{% if status == row.status %} selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+        {% elif row.status %}
+        <span class="badge {{ {'Có mặt': 'text-bg-success', 'Vắng có phép': 'text-bg-warning', 'Vắng không phép': 'text-bg-danger'}[row.status] }}">{{ row.status }}</span>
+        {% else %}
+        <span class="small text-muted">Chưa điểm danh</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if can_mark %}
+    <div class="d-flex justify-content-end pt-3"><button class="btn btn-zone-primary" type="submit">Lưu điểm danh</button></div>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="p-4 mb-0 text-muted">Chưa có học viên trong danh sách của buổi này.</p>
+  {% endif %}
+</section>
+{% else %}
+<p class="zone-card p-4">{{ 'Bạn chưa được phân công lớp.' if can_mark else 'Chưa có lớp học.' }}</p>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+{% if can_mark and roster %}
+<script>
+  const fillAttendance = document.getElementById('attendance-fill');
+  fillAttendance.classList.remove('d-none');
+  fillAttendance.addEventListener('click', () => {
+    document.querySelectorAll('#attendance-roster select').forEach((field) => {
+      if (!field.value) field.value = 'Có mặt';
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,199 @@
+.zone-calendar {
+  min-width: 0;
+}
+
+.zone-calendar > input[data-calendar] {
+  display: none;
+}
+
+.zone-calendar__trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  gap: .7rem;
+  padding: .55rem .75rem;
+  background: var(--court-dark);
+  border: 1px solid var(--court-border-bright);
+  border-radius: var(--radius-sm);
+  color: var(--text-light);
+  text-align: start;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.zone-calendar__trigger--small {
+  min-height: 36px;
+  gap: .45rem;
+  padding: .35rem .5rem;
+  font-size: .8rem;
+}
+
+.zone-calendar__trigger--empty,
+.zone-calendar__trigger .fa-chevron-down {
+  color: var(--text-dim);
+}
+
+.zone-calendar__trigger .fa-calendar {
+  color: var(--zone-gold);
+}
+
+.zone-calendar__trigger .fa-chevron-down {
+  font-size: .68em;
+}
+
+.zone-calendar__trigger[aria-expanded="true"],
+.zone-calendar__trigger:hover {
+  background: var(--court-elevated);
+  border-color: var(--zone-gold);
+}
+
+.zone-calendar__trigger[aria-invalid="true"] {
+  border-color: #fca5a5;
+}
+
+.zone-calendar__error {
+  display: block;
+  padding-top: .25rem;
+  color: #fca5a5;
+  font-size: .78rem;
+}
+
+.zone-calendar__error[hidden],
+.zone-calendar-panel [hidden] {
+  display: none;
+}
+
+.zone-calendar-panel {
+  position: fixed;
+  inset: auto;
+  width: min(20rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
+  margin: 0;
+  padding: .75rem;
+  overflow: auto;
+  background: var(--court-card);
+  border: 1px solid var(--court-border-bright);
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 55%);
+  color: var(--text-light);
+  font-family: var(--app-font);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.zone-calendar-panel button {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+
+.zone-calendar__trigger:focus-visible,
+.zone-calendar-panel button:focus-visible {
+  outline: 2px solid var(--zone-gold);
+  outline-offset: 2px;
+}
+
+.zone-calendar-panel button:enabled:hover {
+  background: var(--court-elevated);
+  border-color: var(--court-border-bright);
+}
+
+.zone-calendar-panel button:disabled {
+  opacity: .4;
+}
+
+.zone-calendar-panel__header {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: .3rem;
+  margin-bottom: .65rem;
+}
+
+.zone-calendar-panel__header button {
+  min-height: 36px;
+}
+
+.zone-calendar-panel__header .zone-calendar-panel__arrow {
+  background: var(--court-dark);
+  border-color: var(--court-border);
+  font-size: .75rem;
+}
+
+.zone-calendar-panel__header .zone-calendar-panel__heading {
+  font-size: .94rem;
+  font-weight: 700;
+}
+
+.zone-calendar-panel__header .zone-calendar-panel__heading:disabled {
+  opacity: 1;
+  color: var(--text-light);
+}
+
+.zone-calendar-panel__weekdays,
+.zone-calendar-panel__options {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.zone-calendar-panel__weekdays {
+  padding-block: .2rem .45rem;
+  color: var(--text-dim);
+  text-align: center;
+  font-size: .72rem;
+  font-weight: 650;
+}
+
+.zone-calendar-panel__options--months {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .35rem;
+}
+
+.zone-calendar-panel__options button {
+  min-height: 38px;
+  padding: .22rem .1rem;
+}
+
+.zone-calendar-panel__options button[aria-current] {
+  border-color: var(--zone-gold);
+  color: var(--zone-gold);
+}
+
+.zone-calendar-panel__options button[aria-pressed="true"],
+.zone-calendar-panel__options button[aria-pressed="true"]:hover {
+  background: var(--zone-gold);
+  border-color: var(--zone-gold);
+  color: var(--court-black);
+}
+
+.zone-calendar-panel__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: .4rem;
+  margin-top: .65rem;
+  padding-top: .55rem;
+  border-top: 1px solid var(--court-border);
+}
+
+.zone-calendar-panel__footer button {
+  min-height: 34px;
+  padding: .3rem .55rem;
+  font-size: .8rem;
+}
+
+.zone-calendar-panel__footer button[data-action="clear"] {
+  margin-inline-end: auto;
+  color: var(--text-secondary);
+}
+
+.zone-calendar-panel__footer button[data-action="today"] {
+  color: var(--zone-gold);
+}

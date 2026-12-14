@@ -118,8 +118,7 @@ class CoachOperations:
                 cl["coach_id"] = None
         # Remove user account linked to this coach
         self.data["users"] = [u for u in self.data.get("users", []) if u.get("coach_id") != coach_id]
-        self.data["training_group_coaches"] = [
-            row for row in self.data.get("training_group_coaches", []) if row["coach_id"] != coach_id
-        ]
+        for table in ("class_coaches", "training_group_coaches"):
+            self.data[table] = [row for row in self.data.get(table, []) if row["coach_id"] != coach_id]
         self._save_data()
         return True

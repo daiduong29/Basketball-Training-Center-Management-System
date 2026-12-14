@@ -103,7 +103,6 @@
               <th>Trình độ</th>
               <th>Lịch học</th>
               <th>Đã ghi danh</th>
-              <th>Trạng thái</th>
               <th class="text-center">Thao tác</th>
             </tr>
           </thead>
@@ -116,15 +115,10 @@
                   {{ cl.name }}
                 </a>
               </td>
-              <td><span class="badge-level {{ cl.level }}">{{ cl.level|vi_label }}</span></td>
+              <td><span class="badge-level {{ 'Advanced' if cl|class_level_label == 'Năng khiếu' else 'Beginner' }}">{{ cl|class_level_label }}</span></td>
               <td><span class="text-white fw-bold">{{ cl.schedule }}</span></td>
               <td>
                 <span class="text-gold fw-bold fs-6">{{ cl.current_students }}</span> / <span class="text-white">{{ cl.max_students }} chỗ</span>
-              </td>
-              <td>
-                <span class="badge {% if cl.status in ['Đang học', 'In Progress', 'Active'] %}bg-success text-white{% elif cl.status in ['Đang mở đăng ký', 'Open', 'Enrolling'] %}bg-warning text-dark{% else %}bg-secondary text-white{% endif %} px-3 py-1">
-                  {{ cl.status|vi_label }}
-                </span>
               </td>
               <td class="text-center">
                 <a href="{{ url_for('classes.class_detail', class_id=cl.id) }}" class="btn btn-sm btn-zone-outline py-1 px-3" title="Xem chi tiết lớp">
@@ -134,7 +128,7 @@
             </tr>
             {% else %}
             <tr>
-              <td colspan="7" class="text-center py-5 text-white">
+              <td colspan="6" class="text-center py-5 text-white">
                 HLV này chưa được phân công lớp.
               </td>
             </tr>

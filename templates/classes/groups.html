@@ -2,25 +2,40 @@
 {% block title %}Nhóm tập - {{ cl.name }}{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
-  <h2 class="fw-bold">{{ cl.name }} — Nhóm tập</h2>
+  <div>
+    <h2 class="fw-bold">Phân công nhóm</h2>
+    <p class="mb-0">{{ cl.name }}</p>
+  </div>
   <a class="btn btn-zone-outline" href="{{ url_for('classes.class_detail', class_id=cl.id) }}">Về lớp học</a>
 </div>
+<div class="zone-card p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <h3 class="h6 mb-1">HLV phụ trách lớp</h3>
+    <p class="mb-0">{{ cl.class_coaches|map(attribute='name')|join(', ') or 'Chưa có HLV phụ trách lớp.' }}</p>
+  </div>
+  <a class="btn btn-zone-secondary btn-sm" href="{{ url_for('classes.class_edit', class_id=cl.id) }}">Sửa danh sách HLV</a>
+</div>
+{% if cl.class_coaches %}
 <div class="row g-3">
   {% for code, name in codes.items() %}
   {% set group = cl.groups.get(code, {}) %}
   <div class="col-lg-4">
-    <form method="POST" class="zone-card p-3">
+    <form method="POST" class="zone-card p-3 h-100">
       <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="group_code" value="{{ code }}">
-      <label for="coaches-{{ code }}" class="form-label fw-bold">{{ name }}</label>
-      <select id="coaches-{{ code }}" class="form-select mb-3" name="coach_ids" multiple required size="5">
-        {% for coach in coaches %}
-        <option value="{{ coach.id }}" {% if coach.id in group.get('coach_ids', []) %}selected{% endif %}>{{ coach.name }}</option>
+      <fieldset class="mb-3">
+        <legend class="h6 fw-bold">Nhóm {{ name }}</legend>
+        {% for coach in cl.class_coaches %}
+        <label class="d-flex align-items-center gap-2 py-1">
+          <input class="form-check-input mt-0" type="checkbox" name="coach_ids" value="{{ coach.id }}"{% if coach.id in group.get('coach_ids', []) %} checked{% endif %}>
+          <span>{{ coach.name }}</span>
+        </label>
         {% endfor %}
-      </select>
-      <button class="btn btn-zone-primary">Lưu phân công</button>
+      </fieldset>
+      <button type="submit" class="btn btn-zone-primary">Lưu phân công</button>
     </form>
   </div>
   {% endfor %}
 </div>
+{% endif %}
 {% endblock %}

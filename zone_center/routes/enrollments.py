@@ -58,12 +58,7 @@ def coach_register_student(class_id):
 @bp.route("/enrollments")
 @admin_required
 def enrollment_list():
-    class_id = request.args.get("class_id", "").strip()
-    status = request.args.get("status", "").strip()
-    enrollments = db.get_all_enrollments(class_id=class_id or None, status=status or None)
-    classes = db.get_all_classes()
-    return render_template("enrollments/index.html", enrollments=enrollments, classes=classes,
-                           selected_class_id=class_id, selected_status=status, active_page="enrollments")
+    return redirect(url_for("classes.class_list"))
 
 
 @bp.route("/enrollments/register", methods=["GET", "POST"])
@@ -96,7 +91,7 @@ def enrollment_register():
     return render_template("enrollments/register.html", students=students, classes=classes,
                            selected_student_id=selected_student_id, selected_class_id=selected_class_id,
                            groups={cl["id"]: db.get_groups(cl["id"]) for cl in classes},
-                           active_page="enrollments")
+                           active_page="classes")
 
 
 @bp.route("/enrollments/<enrollment_id>/transfer", methods=["GET", "POST"])
@@ -127,7 +122,7 @@ def enrollment_transfer(enrollment_id):
             flash("Đã chuyển nhóm tập.", "success")
             return redirect(url_for("classes.class_detail", class_id=enrollment["class_id"]))
     return render_template("enrollments/transfer.html", enrollment=enrollment, groups=groups,
-                           active_page="classes" if is_coach else "enrollments")
+                           active_page="classes")
 
 
 @bp.route("/enrollments/<enrollment_id>/cancel", methods=["POST"])
@@ -147,4 +142,4 @@ def enrollment_cancel(enrollment_id):
 
     if enrollment and (g.user["role"] == "coach" or request.args.get("redirect_back") == "class"):
         return redirect(url_for("classes.class_detail", class_id=enrollment["class_id"]))
-    return redirect(url_for("enrollments.enrollment_list"))
+    return redirect(url_for("classes.class_list"))

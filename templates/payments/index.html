@@ -72,7 +72,7 @@
   <form method="GET" action="{{ url_for('payments.payment_list') }}" class="row g-2 align-items-center">
     <div class="col-md-3">
       <label for="billing-month">Tháng học phí</label>
-      <input class="form-control" id="billing-month" type="month" name="month" value="{{ billing_month }}" required>
+      <input class="form-control" id="billing-month" type="month" data-calendar name="month" value="{{ billing_month }}" required>
     </div>
     <div class="col-md-4">
       <label for="payment-class">Lớp</label>
@@ -249,7 +249,7 @@
             </select>
           </div>
 
-          <div class="mb-3"><label for="receipt-date-update" class="form-label">Ngày đóng (không bắt buộc)</label><input type="date" class="form-control" id="receipt-date-update" name="payment_date"></div>
+          <div class="mb-3"><label for="receipt-date-update" class="form-label">Ngày đóng (không bắt buộc)</label><input type="date" data-calendar class="form-control" id="receipt-date-update" name="payment_date"></div>
           <div class="mb-3">
             <label class="form-label text-white" for="mNote">Ghi chú giao dịch</label>
             <input type="text" class="form-control bg-dark text-white border-secondary" id="mNote" name="note" placeholder="Mã giao dịch hoặc ghi chú thu tiền">
@@ -281,7 +281,9 @@
     checkAutoStatus();
     document.getElementById('mMethod').value = method;
     document.getElementById('mNote').value = note || '';
-    document.getElementById('receipt-date-update').value = receiptDate || '';
+    const receiptInput = document.getElementById('receipt-date-update');
+    receiptInput.value = receiptDate || '';
+    receiptInput.dispatchEvent(new Event('input', { bubbles: true }));
     document.getElementById('updatePaymentForm').action = "/payments/" + encodeURIComponent(id) + "/update?month=" + {{ billing_month | tojson }};
     const modal = new bootstrap.Modal(document.getElementById('updatePaymentModal'));
     modal.show();

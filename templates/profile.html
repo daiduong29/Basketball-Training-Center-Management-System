@@ -1,64 +1,112 @@
 {% extends "base.html" %}
 
-{% block title %}Hồ sơ người dùng - ZONE SPORT CENTER{% endblock %}
+{% block title %}Hồ sơ tài khoản - ZONE SPORT CENTER{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-lg-8">
-    <div class="zone-card mb-4 border-2">
-      <div class="zone-card-header">
-        <h4 class="mb-0 text-white fw-bold"><i class="fas fa-user-edit text-gold me-2"></i> CẬP NHẬT HỒ SƠ</h4>
-        <span class="role-badge {% if current_user.role == 'admin' %}admin{% else %}coach{% endif %}">
-          {{ current_user.role|upper }}
+{% set is_admin = current_user.role == 'admin' %}
+{% set display_name = (current_user.full_name or '')|trim or current_user.username %}
+{% set initials = display_name.split() %}
+<div class="account-profile">
+  <h1 class="account-profile__title">Hồ sơ tài khoản</h1>
+
+  <div class="account-profile__layout">
+    <aside class="account-profile__sidebar" aria-label="Thông tin tài khoản và bảo mật">
+      <section class="account-panel account-identity" aria-labelledby="account-name">
+        <div class="account-identity__banner">
+          <span class="account-identity__avatar" aria-hidden="true">{{ initials[0][0]|upper }}{{ initials[-1][0]|upper if initials|length > 1 else '' }}</span>
+        </div>
+        <div class="account-identity__content">
+          <h2 id="account-name">{{ display_name }}</h2>
+          <p class="account-identity__role">{{ 'Quản trị viên' if is_admin else 'Huấn luyện viên' }}</p>
+
+          <dl class="account-identity__details">
+            <div>
+              <dt>Tên đăng nhập</dt>
+              <dd>{{ current_user.username }}</dd>
+            </div>
+            {% if current_user.coach_id and not is_admin %}
+            <div>
+              <dt>Mã HLV</dt>
+              <dd>{{ current_user.coach_id }}</dd>
+            </div>
+            {% endif %}
+          </dl>
+        </div>
+      </section>
+
+      <a class="account-panel account-security" href="{{ url_for('accounts.change_password') }}">
+        <span class="account-security__icon" aria-hidden="true"><i class="fas fa-shield-halved"></i></span>
+        <span class="account-security__text">
+          <span class="account-security__label">Bảo mật</span>
+          <strong>Đổi mật khẩu</strong>
         </span>
-      </div>
-      <div class="zone-card-body">
-        <form method="POST" action="{{ url_for('accounts.user_profile') }}">
-          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label text-white">Tên đăng nhập</label>
-              <input type="text" class="form-control text-warning fw-bold bg-dark border-secondary" value="{{ current_user.username }}" readonly disabled>
-              <div class="text-white small mt-1">Tên đăng nhập cố định</div>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label text-white">Vai trò</label>
-              <input type="text" class="form-control text-gold fw-bold bg-dark border-secondary" value="{% if current_user.role == 'admin' %}Quản trị viên{% else %}HLV ({{ current_user.coach_id }}){% endif %}" readonly disabled>
-            </div>
-          </div>
+        <i class="fas fa-chevron-right account-security__arrow" aria-hidden="true"></i>
+      </a>
+    </aside>
 
-          <div class="mb-3">
-            <label class="form-label text-white" for="full_name">Họ và tên <span class="text-danger">*</span></label>
-            <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="full_name" name="full_name" value="{{ current_user.full_name }}" required>
-          </div>
+    <section class="account-panel account-editor" aria-labelledby="account-edit-heading">
+      <header class="account-editor__heading">
+        <h2 id="account-edit-heading">Thông tin cá nhân</h2>
+        {% if not is_edit %}
+        <a class="account-action" href="{{ url_for('accounts.user_profile', edit=1) }}">
+          <i class="fas fa-pen" aria-hidden="true"></i> Chỉnh sửa thông tin
+        </a>
+        {% endif %}
+      </header>
 
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label text-white" for="email">Địa chỉ email <span class="text-danger">*</span></label>
-              <input type="email" class="form-control form-control-lg bg-dark text-white border-secondary" id="email" name="email" value="{{ current_user.email }}" required>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label text-white" for="phone">SĐT liên lạc <span class="text-danger">*</span></label>
-              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="phone" name="phone" value="{{ current_user.phone }}" required>
-            </div>
+      {% if is_edit %}
+      <form method="POST" action="{{ url_for('accounts.user_profile') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="account-editor__fields">
+          <div class="account-field account-field--wide">
+            <label for="full_name">Họ và tên <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="text" id="full_name" name="full_name" autocomplete="name" value="{{ profile.full_name or '' }}" required>
           </div>
-
-          <div class="mb-4">
-            <label class="form-label text-white" for="bio">Giới thiệu và phương pháp huấn luyện</label>
-            <textarea class="form-control bg-dark text-white border-secondary" id="bio" name="bio" rows="4" placeholder="Kinh nghiệm, thế mạnh, phương pháp huấn luyện…">{{ current_user.bio or '' }}</textarea>
+          <div class="account-field">
+            <label for="email">Địa chỉ email <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="email" id="email" name="email" autocomplete="email" value="{{ profile.email or '' }}" required>
           </div>
-
-          <div class="d-flex justify-content-between align-items-center">
-            <a href="{{ url_for('accounts.change_password') }}" class="btn btn-zone-outline">
-              <i class="fas fa-key me-1"></i> Đổi mật khẩu
-            </a>
-            <button type="submit" class="btn btn-zone-primary py-2 px-4">
-              <i class="fas fa-save me-1"></i> Lưu thay đổi
-            </button>
+          <div class="account-field">
+            <label for="phone">Số điện thoại <span aria-hidden="true">*</span></label>
+            <input class="form-control" type="tel" id="phone" name="phone" autocomplete="tel" value="{{ profile.phone or '' }}" required>
           </div>
-        </form>
-      </div>
-    </div>
+          <div class="account-field account-field--wide">
+            <label for="bio">{{ 'Giới thiệu' if is_admin else 'Giới thiệu chuyên môn' }} <small>Tùy chọn</small></label>
+            <textarea class="form-control" id="bio" name="bio" rows="4"{% if not is_admin %} placeholder="Kinh nghiệm, thế mạnh hoặc phương pháp huấn luyện"{% endif %}>{{ profile.bio or '' }}</textarea>
+          </div>
+        </div>
+        <div class="account-editor__actions">
+          <p><span aria-hidden="true">*</span> Bắt buộc</p>
+          <div class="account-editor__buttons">
+            <a class="account-action" href="{{ url_for('accounts.user_profile') }}">Hủy</a>
+            <button type="submit" class="account-save">Lưu thay đổi</button>
+          </div>
+        </div>
+      </form>
+      {% else %}
+      <dl class="account-editor__fields account-summary">
+        <div class="account-field--wide">
+          <dt>Họ và tên</dt>
+          <dd>{{ display_name }}</dd>
+        </div>
+        <div>
+          <dt>Địa chỉ email</dt>
+          <dd>{% if profile.email %}{{ profile.email }}{% else %}<span>Chưa cập nhật</span>{% endif %}</dd>
+        </div>
+        <div>
+          <dt>Số điện thoại</dt>
+          <dd>{% if profile.phone %}{{ profile.phone }}{% else %}<span>Chưa cập nhật</span>{% endif %}</dd>
+        </div>
+        <div class="account-field--wide">
+          <dt>{{ 'Giới thiệu' if is_admin else 'Giới thiệu chuyên môn' }}</dt>
+          <dd>{% if profile.bio %}{{ profile.bio }}{% else %}<span>Chưa cập nhật</span>{% endif %}</dd>
+        </div>
+      </dl>
+      {% endif %}
+    </section>
   </div>
 </div>
 {% endblock %}

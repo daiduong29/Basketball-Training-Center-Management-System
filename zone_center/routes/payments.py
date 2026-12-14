@@ -72,40 +72,42 @@ def payment_list():
 @bp.route("/payments/record", methods=["GET", "POST"])
 @admin_required
 def payment_record():
-    selected_month = request.args.get("month", date.today().isoformat()[:7])
+    today = date.today().isoformat()
+    selected_month = request.args.get("month", today[:7])
     if not valid_month(selected_month):
         abort(400, "Tháng học phí không hợp lệ.")
+    classes = db.get_all_classes()
+    student_id = request.args.get("student_id", "")
+    class_id = ""
+    paid_amount = "0"
+    payment_date = today
     if request.method == "POST":
         student_id = request.form.get("student_id", "").strip()
         class_id = request.form.get("class_id", "").strip()
-        amount = request.form.get("amount", 0)
-        paid_amount = request.form.get("paid_amount", 0)
-        status = request.form.get("status", "Đã thanh toán")
+        cl = next((cl for cl in classes if cl["id"] == class_id), None)
+        paid_amount = request.form.get("paid_amount", "0")
         payment_date = request.form.get("payment_date", "").strip()
-        month = request.form.get("billing_month") or (payment_date or date.today().isoformat())[:7]
-        payment_method = request.form.get("payment_method", "Tiền mặt")
-        note = request.form.get("note", "").strip()
+        selected_month = request.form.get("billing_month") or (payment_date or today)[:7]
 
-        if not student_id or not class_id:
+        if not student_id or cl is None:
             flash("Vui lòng chọn học viên và lớp.", "danger")
-        elif not valid_month(month) or (payment_date and not valid_date(payment_date)):
+        elif not valid_month(selected_month) or (payment_date and not valid_date(payment_date)):
             flash("Nhập tháng học phí và ngày đóng hợp lệ.", "danger")
         else:
             try:
-                db.record_payment(student_id, class_id, amount, paid_amount, status, payment_date or None,
-                                  payment_method, note, billing_month=month + "-01")
+                db.record_payment(student_id, class_id, cl["tuition_fee"], paid_amount, None, payment_date or None,
+                                  request.form.get("payment_method") or None, request.form.get("note", "").strip(),
+                                  billing_month=selected_month + "-01")
             except ValueError as error:
                 flash(str(error), "danger")
             else:
                 flash("Đã lưu khoản học phí.", "success")
-                return redirect(url_for("payments.payment_list", month=month))
+                return redirect(url_for("payments.payment_list", month=selected_month))
 
-    students = db.get_all_students()
-    classes = db.get_all_classes()
-    selected_student_id = request.args.get("student_id", "")
-
-    return render_template("payments/record.html", students=students, classes=classes,
-                           selected_student_id=selected_student_id, billing_month=selected_month, active_page="payments")
+    return render_template("payments/record.html", students=db.get_all_students(), classes=classes,
+                           selected_student_id=student_id, selected_class_id=class_id, billing_month=selected_month,
+                           return_month=selected_month if valid_month(selected_month) else today[:7],
+                           paid_amount=paid_amount, payment_date=payment_date, active_page="payments")
 
 
 @bp.route("/payments/<payment_id>/update", methods=["POST"])

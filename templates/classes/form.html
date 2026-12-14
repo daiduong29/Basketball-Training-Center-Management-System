@@ -3,6 +3,7 @@
 {% block title %}{{ 'Sửa lớp' if is_edit else 'Thêm lớp mới' }} - ZONE SPORT CENTER{% endblock %}
 
 {% block content %}
+{% set selected_program = request.form.get('program_type', '' if is_edit else 'Phong trào') %}
 <div class="row justify-content-center">
   <div class="col-lg-8">
     <div class="zone-card border-2">
@@ -29,78 +30,89 @@
             <div class="col-12">
             {% endif %}
               <label class="form-label text-white" for="name">Tên lớp <span class="text-danger">*</span></label>
-              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="name" name="name" placeholder="VD lớp cơ bản U12" value="{{ cl.name if is_edit else '' }}" required>
+              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="name" name="name" placeholder="VD lớp cơ bản U12" value="{{ request.form.get('name', cl.name if is_edit else '') }}" required>
             </div>
           </div>
 
           {% if not is_edit or not cl.program_type %}
           <div class="mb-3">
-            <label class="form-label" for="program_type">Chương trình</label>
+            <label class="form-label" for="program_type">Trình độ</label>
             <select class="form-select" name="program_type" id="program_type">
-              <option value="Phong trào">Phong trào</option>
-              <option value="Năng khiếu">Năng khiếu</option>
-              {% if demo_mode %}<option value="" selected>Lớp thường (dữ liệu mẫu)</option>{% endif %}
+              <option value="Phong trào"{% if selected_program == 'Phong trào' %} selected{% endif %}>Cơ bản</option>
+              <option value="Năng khiếu"{% if selected_program == 'Năng khiếu' %} selected{% endif %}>Năng khiếu</option>
+              {% if demo_mode %}<option value=""{% if not selected_program %} selected{% endif %}>Lớp thường (dữ liệu mẫu)</option>{% endif %}
             </select>
           </div>
+          {% else %}
+          <div class="mb-3">
+            <label class="form-label" for="class-level">Trình độ</label>
+            <input class="form-control" id="class-level" value="{{ cl|class_level_label }}" readonly>
+          </div>
           {% endif %}
-          <div class="row g-3 mb-3">
-            <div class="col-md-6">
-              <label class="form-label text-white" for="level">Trình độ <span class="text-danger">*</span></label>
-              <select class="form-select form-select-lg bg-dark text-white border-secondary" id="level" name="level" required>
-                {% if is_edit and cl.level not in ['Beginner', 'Intermediate', 'Advanced'] %}
-                <option value="{{ cl.level }}" selected>{{ cl.level|vi_label }}</option>
-                {% endif %}
-                <option value="Beginner" {% if is_edit and cl.level == 'Beginner' %}selected{% endif %}>Cơ bản</option>
-                <option value="Intermediate" {% if is_edit and cl.level == 'Intermediate' %}selected{% endif %}>Trung cấp</option>
-                <option value="Advanced" {% if is_edit and cl.level == 'Advanced' %}selected{% endif %}>Nâng cao</option>
-              </select>
+          {% if is_edit and cl.program_type == 'Phong trào' %}
+          <fieldset class="mb-3">
+            <legend class="form-label">HLV phụ trách lớp</legend>
+            <div class="row g-2">
+              {% for coach in coaches %}
+              <div class="col-sm-6 col-xl-4">
+                <label class="d-flex align-items-center gap-2 border border-secondary rounded p-2 h-100">
+                  <input class="form-check-input mt-0 flex-shrink-0" type="checkbox" name="class_coach_ids" value="{{ coach.id }}"{% if coach.id in selected_coach_ids %} checked{% endif %}>
+                  <span>{{ coach.name }}</span>
+                </label>
+              </div>
+              {% endfor %}
             </div>
-            <div class="col-md-6">
-              <label class="form-label text-white" for="coach_id">HLV phụ trách</label>
-              <select class="form-select form-select-lg bg-dark text-white border-secondary" id="coach_id" name="coach_id">
-                <option value="">Chưa phân công</option>
+            <p class="form-text mb-0">HLV được chọn ở đây sẽ xuất hiện trong danh sách phân công nhóm của lớp.</p>
+          </fieldset>
+          {% else %}
+          <div class="row g-3 mb-3">
+            {% for field in (['coach_id'] if is_edit else ['coach_id', 'coach_id_2', 'coach_id_3']) %}
+            {% set selected_coach = request.form.get('coach_id', cl.coach_id) if is_edit else coach_slots[loop.index0] %}
+            <div class="{{ 'col-md-6' if is_edit else 'col-md-4' }}"{% if not loop.first %} data-optional-coach{% if selected_program != 'Phong trào' %} hidden{% endif %}{% endif %}>
+              <label class="form-label text-white" for="{{ field }}">{% if is_edit %}HLV phụ trách{% else %}HLV {{ loop.index }}{% endif %}</label>
+              <select class="form-select form-select-lg bg-dark text-white border-secondary" id="{{ field }}" name="{{ field }}"{% if not loop.first and selected_program != 'Phong trào' %} disabled{% endif %}>
+                <option value="">Không có</option>
                 {% for c in coaches %}
-                <option value="{{ c.id }}" {% if is_edit and cl.coach_id == c.id %}selected{% endif %}>
-                  {{ c.name }} ({{ c.id }}) - {{ c.specialty or 'HLV' }}
+                <option value="{{ c.id }}"{% if selected_coach == c.id %} selected{% endif %}>
+                  {{ c.name }} ({{ c.id }})
                 </option>
                 {% endfor %}
               </select>
             </div>
+            {% endfor %}
+            {% if not is_edit %}
+            <div class="col-12" id="coach-group-help"{% if selected_program != 'Phong trào' %} hidden{% endif %}>
+              <p class="form-text mt-0 mb-0">Theo thứ tự đã chọn: 2 HLV phụ trách nhóm Nhỏ và Lớn. 3 HLV phụ trách nhóm Nhỏ, Trung và Lớn.</p>
+            </div>
+            {% endif %}
           </div>
+          {% endif %}
 
           <div class="row g-3 mb-3">
-            <div class="col-md-4">
+            <div class="col-md-6">
               <label class="form-label text-white" for="max_students">Sĩ số tối đa <span class="text-danger">*</span></label>
-              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="max_students" name="max_students" min="1" max="50" value="{{ cl.max_students if is_edit else '15' }}" required>
+              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="max_students" name="max_students" min="1" max="50" value="{{ request.form.get('max_students', cl.max_students if is_edit else '15') }}" required>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
               <label class="form-label text-white" for="tuition_fee">Học phí tháng (đ) <span class="text-danger">*</span></label>
-              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="tuition_fee" name="tuition_fee" min="0" step="1" placeholder="1500000" value="{{ cl.tuition_fee if is_edit else '800000' }}" required>
-            </div>
-            <div class="col-md-4">
-              <label class="form-label text-white" for="status">Trạng thái lớp</label>
-              <select class="form-select form-select-lg bg-dark text-white border-secondary" id="status" name="status">
-                <option value="Đang mở đăng ký" {% if is_edit and cl.status == 'Đang mở đăng ký' %}selected{% endif %}>Đang mở đăng ký</option>
-                <option value="Đang học" {% if (is_edit and cl.status == 'Đang học') or not is_edit %}selected{% endif %}>Đang học</option>
-                <option value="Đã kết thúc" {% if is_edit and cl.status == 'Đã kết thúc' %}selected{% endif %}>Đã kết thúc</option>
-              </select>
+              <input type="number" class="form-control form-control-lg bg-dark text-white border-secondary" id="tuition_fee" name="tuition_fee" min="0" step="1" placeholder="1500000" value="{{ request.form.get('tuition_fee', cl.tuition_fee if is_edit else '800000') }}" required>
             </div>
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="form-label text-white" for="schedule">Lịch hằng tuần <span class="text-danger">*</span></label>
-              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="schedule" name="schedule" placeholder="VD thứ Hai, thứ Tư (17:30–19:00)" value="{{ cl.schedule if is_edit else '' }}">
+              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="schedule" name="schedule" placeholder="VD thứ Hai và thứ Tư" value="{{ request.form.get('schedule', cl.schedule if is_edit else '') }}">
             </div>
             <div class="col-md-6">
-              <label class="form-label text-white" for="location">Sân tập</label>
-              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="location" name="location" placeholder="VD sân 1 Zone Sport Center" value="{{ cl.location if is_edit else 'Sân 1 Zone Sport Center' }}">
+              <label class="form-label text-white" for="training_time">Giờ học</label>
+              <input type="text" class="form-control form-control-lg bg-dark text-white border-secondary" id="training_time" name="training_time" placeholder="17:30–19:00" value="{{ request.form.get('training_time', cl.training_time|default('') if is_edit else '') }}">
             </div>
           </div>
 
           <div class="mb-4">
             <label class="form-label text-white" for="description">Nội dung và mục tiêu tập luyện</label>
-            <textarea class="form-control bg-dark text-white border-secondary" id="description" name="description" rows="3" placeholder="Mục tiêu tập luyện, dụng cụ cần mang…">{{ cl.description if is_edit else '' }}</textarea>
+            <textarea class="form-control bg-dark text-white border-secondary" id="description" name="description" rows="3" placeholder="Mục tiêu tập luyện, dụng cụ cần mang…">{{ request.form.get('description', cl.description if is_edit else '') }}</textarea>
           </div>
 
           <div class="d-flex justify-content-between align-items-center border-top border-secondary pt-3">
@@ -116,4 +128,20 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{% if not is_edit %}
+<script>
+  const programSelector = document.getElementById('program_type');
+  programSelector.addEventListener('change', () => {
+    const hasGroups = programSelector.value === 'Phong trào';
+    document.querySelectorAll('[data-optional-coach]').forEach((slot) => {
+      slot.hidden = !hasGroups;
+      slot.querySelector('select').disabled = !hasGroups;
+    });
+    document.getElementById('coach-group-help').hidden = !hasGroups;
+  });
+</script>
+{% endif %}
 {% endblock %}

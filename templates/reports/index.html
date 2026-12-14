@@ -204,7 +204,7 @@
               {{ cl.name }}
             </a>
           </td>
-          <td><span class="badge-level {{ cl.level }}">{{ cl.level|vi_label }}</span></td>
+          <td><span class="badge-level {{ 'Advanced' if cl|class_level_label == 'Năng khiếu' else 'Beginner' }}">{{ cl|class_level_label }}</span></td>
           <td class="fw-bold text-gold fs-6">{{ cl.count }} Học viên</td>
           <td class="text-white fw-bold">{{ cl.max }} Chỗ</td>
           <td>
