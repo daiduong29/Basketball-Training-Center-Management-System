@@ -2,24 +2,7 @@
 
 ### Zone Sport Center — Basketball Training Center Management System
 
-| Field | Value |
-| --- | --- |
-| Document Version | v5.3 |
-| Date | 15 December 2026 |
-| Prepared By | Đỗ Huỳnh Đại Dương |
-| Approved By | Pending center manager approval |
-| Status | Draft for review |
-
-**Version History**
-
-| Version | Date | Updated By | Change Summary |
-| --- | --- | --- | --- |
-| 4.0 | 3 Dec 2026 | Project team | Internal Excel-replacement scope and monthly tuition baseline. |
-| 4.1 | 4 Dec 2026 | Project team | English edition aligned with the supplied SRS template. |
-| 4.2 | 4 Dec 2026 | Project team | Expanded role permissions, workflows, data rules and acceptance tests. |
-| 5.2 | 14 Dec 2026 | Đỗ Huỳnh Đại Dương | Aligned this Markdown edition with attendance, coach permissions, class assignments, and Supabase. |
-
-| 5.3 | 15 Dec 2026 | Đỗ Huỳnh Đại Dương | Updated tuition and capacity defaults, the Coach Today page, logout confirmation, reporting, and the status of the workbook cutover. |
+Prepared by Đỗ Huỳnh Đại Dương
 
 The Markdown edition retains its earlier identifiers for unchanged sections. FR-18 covers attendance and FR-19 covers the Coach Today page in both editions.
 
