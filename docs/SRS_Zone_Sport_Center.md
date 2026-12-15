@@ -4,8 +4,8 @@
 
 | Field | Value |
 | --- | --- |
-| Document Version | v5.2 |
-| Date | 14 December 2026 |
+| Document Version | v5.3 |
+| Date | 15 December 2026 |
 | Prepared By | Đỗ Huỳnh Đại Dương |
 | Approved By | Pending center manager approval |
 | Status | Draft for review |
@@ -19,7 +19,9 @@
 | 4.2 | 4 Dec 2026 | Project team | Expanded role permissions, workflows, data rules and acceptance tests. |
 | 5.2 | 14 Dec 2026 | Đỗ Huỳnh Đại Dương | Aligned this Markdown edition with attendance, coach permissions, class assignments, and Supabase. |
 
-The Markdown edition retains its earlier identifiers for unchanged sections. The attendance requirement uses FR-18 in both editions.
+| 5.3 | 15 Dec 2026 | Đỗ Huỳnh Đại Dương | Updated tuition and capacity defaults, the Coach Today page, logout confirmation, reporting, and the status of the workbook cutover. |
+
+The Markdown edition retains its earlier identifiers for unchanged sections. FR-18 covers attendance and FR-19 covers the Coach Today page in both editions.
 
 ## Contents
 
@@ -59,7 +61,7 @@ This Software Requirements Specification defines the internal web application th
 
 ### 1.4. References
 
-Zone Sport Center SRS v4.0, dated 3 December 2026. Project sources include the Flask application, the Supabase SQL migrations, and the sample dataset in the project repository. The center’s Excel workbook is the cutover source for live records.
+Zone Sport Center SRS v4.0, dated 3 December 2026. Project sources include the Flask application, the Supabase SQL migrations, and the sample dataset in the project repository. The workbook supplied the first two recreational rosters. The app reads and writes operational records through Supabase PostgreSQL.
 
 ### 1.5. Document Overview
 
@@ -98,7 +100,7 @@ Manage internal accounts, student and coach profiles, classes and rosters. Assig
 
 ### 2.6. Assumptions and Dependencies
 
-The manager supplies the cutover workbook, confirms the imported records, and maintains coach accounts. Staff assign students to age and skill groups. The configured U13 and U15 schedules appear in the appendix.
+The manager supplies the remaining cutover records, confirms the imported records, and maintains coach accounts. Staff assign students to age and skill groups. The configured U13 and U15 schedules appear in the appendix.
 
 ### 2.7. Common Business Rules
 
@@ -111,16 +113,17 @@ The rules apply across screens and server-side operations. Identifiers below con
 | BR-03 | Each recreational group belongs to one class. Small, Medium, and Large denote age and basketball skill groupings. A group may have multiple coaches from its class’s responsible coach list. | FR-04, FR-05 |
 | BR-04 | U13 and U15 each have one responsible coach and one class roster. Group selection is unnecessary for talent enrollment. | FR-04, FR-05 |
 | BR-05 | A student may have separate active enrollments in different classes. A second active enrollment for the same class is invalid. An in-class group transfer updates the existing enrollment. | FR-05 |
-| BR-06 | The verified initial rates are 800,000 VND per month for recreational classes and 1,000,000 VND per month for talent classes. The stored amount due belongs to the charge, so later rate changes apply to later charges. | FR-07 |
+| BR-06 | The standard rates are VND 500,000 per month for recreational classes and VND 800,000 per month for talent classes. The stored amount due belongs to the charge, so later rate changes apply to later charges. | FR-07 |
 | BR-07 | A charge is unique by student, class and billing month. The billing month identifies the obligation. The receipt date identifies when money was received. | FR-07, FR-08 |
 | BR-08 | Tuition status is derived from a recorded charge: zero receipts means Unpaid for a positive charge, a positive balance remaining means Partially Paid, and a fully covered charge means Paid. | FR-08, FR-09 |
-| BR-09 | A selected month with no corresponding charge shows Not Created. A missing charge must not inflate receivables or be treated as a settled charge. | FR-06, FR-09 |
+| BR-09 | A selected month with no corresponding charge shows Chưa đóng (Unpaid) on the class roster. Only saved charges contribute to receivables. | FR-06, FR-09 |
 | BR-10 | Group transfers and withdrawals preserve existing charge history. Current coach visibility follows the authorized current roster. Admin can review historical charges for withdrawn enrollments. | FR-02, FR-05, FR-09 |
 | BR-11 | Phone numbers are text and may be shared by siblings or family members. Use stable student identifiers when reconciling identities. | FR-03, FR-10 |
 | BR-12 | Cash receipt recording records what the center has already received. Staff enter the amount received to date for the charge. Corrections must identify the exact charge and billing month. | FR-08 |
 | BR-13 | Blank or ambiguous workbook cells are reviewed before cutover. An empty or inconsistent payment cell must not be interpreted as proven payment. | FR-10 |
 
 | BR-14 | A class session is identified by class and date. A student has one attendance result per session. Results retain the group recorded at the time of marking. | FR-18 |
+| BR-15 | New classes default to 40 places for recreational classes and 15 for talent classes. Admin can configure 1–50 places, subject to the current active enrollment count. | FR-04 |
 
 ### 2.8. Roles and Permissions Matrix
 
@@ -171,7 +174,7 @@ Each requirement has a stable ID referenced by the traceability matrix and accep
 
 - Enter credentials and sign in.
 
-- End the session on sign-out or save an authorized account change.
+- Show a confirmation when staff select Sign out. Staying keeps the session active. Confirming ends the session.
 
 - Exceptions. Reject invalid credentials and expired sessions.
 
@@ -575,7 +578,7 @@ Alternate and Exception Paths
 
 •  No matching enrollment shows an empty roster rather than a message implying everyone paid.
 
-•  An enrollment with no charge in the selected month displays Not Created.
+•  An enrollment with no saved charge in the selected month displays Chưa đóng (Unpaid).
 
 •  Co-coaches appear in the same roster cell. A missing recreational group is a placement issue for Admin to resolve.
 
@@ -717,6 +720,14 @@ Admin can view any class and date, including earlier recorded sessions. The serv
 2. The coach selects statuses and saves the session. PostgreSQL stores each marked student’s result with the group in effect when the record is created.
 3. Admin opens the same class and date and reviews the saved results and the counts by status.
 
+### 3.7. Coach Today Page
+
+**FR-19 — View the daily coach overview**
+
+After sign-in, a coach opens Hôm nay (Today) at /dashboard. The page lists scheduled classes for the current day, the time and assigned groups, and the number of students marked out of the assigned attendance roster. The coach can open the roster or that day’s attendance directly. When no classes are scheduled, the page shows an empty state and preserves access to assigned classes.
+
+For the current billing month, the page counts students paid in full and students not paid in full in the coach’s assigned classes or groups. A partial receipt or an enrollment without a saved charge is counted as not paid in full. Opening the page reads the latest saved records. The link opens the class roster for the same billing month.
+
 ## 4. Non-Functional Requirements
 
 ### 4.1. Performance
@@ -792,15 +803,16 @@ Each screen describes the information and behavior the release must expose. Role
 
 | Screen and Scope | Primary Fields and Actions | Response and Edge Cases |
 | --- | --- | --- |
-| WS-01 — Sign-in and account controls / Both roles | Username and password fields, submit action, sign-out and change-password actions. | Invalid credentials get a generic message. An expired session returns the user to sign-in. The secret fields are masked. |
+| WS-01 — Sign-in and account controls / Both roles | Username and password fields, submit action, sign-out confirmation and change-password actions. | Invalid credentials get a generic message. An expired session returns the user to sign-in. The secret fields are masked. |
 | WS-02 — Student and coach directories / Admin | List, search by student code, name or contact phone, profile form, clear save outcome. | Show field errors beside the affected fields. Keep the search filter when returning to the directory. Phone values retain their original leading zero. |
 | WS-03 — Classes and group assignments / Admin | Class name, program, schedule, fee, groups and assigned coaches. | Show the existing assignment before edits. A talent class selects one coach. A recreational group may select more than one qualified coach. |
 | WS-04 — Enrollment and transfer / Admin and assigned Coach | Student, class, group, and save feedback. | Require a group for recreational enrollment. Limit a coach’s transfer to groups they manage. The same-class transfer keeps one active enrollment. |
-| WS-05 — Filtered roster / Admin and assigned Coach | Month, class, group and search filters. Columns for full name, contact phone, class, group, coach names and tuition status. | Show an explicit empty state. Distinguish Not Created from Unpaid. On a phone, class and month remain identifiable while viewing the roster. |
+| WS-05 — Filtered roster / Admin and assigned Coach | Month, class, group and search filters. Columns for full name, contact phone, class, group, coach names and tuition status. | Show an explicit empty state. Show Chưa đóng when there is no saved charge or the saved charge has a zero receipt. On a phone, class and month remain identifiable while viewing the roster. |
 | WS-06 — Tuition charge and receipt / Admin | Student or class, billing month, amount due, amount received to date, receipt date, optional payment method and note. | Show the target month before save. Invalid amounts identify the offending field. Balance and status reflect the committed record. |
 | WS-07 — Monthly tuition summary / Admin | Billing month, class filter, expected fee, amount received, outstanding amount and count by status. | Display the billing month beside totals. A zero-row result shows zero totals. Refreshing cannot create charges. |
-| WS-09 — Attendance / Admin and assigned Coach | Class, date, saved sessions, student results and status counts. | Admin reviews results. Coaches save only rows in assigned classes or groups. The calendar restricts dates to today or earlier. |
 | WS-08 — Planned cutover reconciliation / Admin with project team | Workbook source, validation results, mapped records, counts by class and tuition totals by month. | The project team prepares the reconciliation record outside the web interface. |
+| WS-09 — Attendance / Admin and assigned Coach | Class, date, saved sessions, student results and status counts. | Admin reviews results. Coaches save only rows in assigned classes or groups. The calendar restricts dates to today or earlier. |
+| WS-10 — Coach Today / Assigned Coach | Scheduled classes, times, groups, attendance progress and monthly tuition counts. | Open attendance or the matching class roster. Show an empty state when there is no class today. |
 
 ### 5.6. Entry Validation and Feedback
 
@@ -814,7 +826,7 @@ Preserve the selected class, group, and month when validation fails. Display a c
 | Active enrollment | Second active student/class pairing | Reject the duplicate regardless of requested group. |
 | Billing month | Missing or out-of-format value | Require a year and month. Keep the receipt date independent. |
 | Receipt amount | Negative, fractional, or above the charge | Reject with a field-level error. Keep previous values. |
-| No charge | Roster row exists without selected-month charge | Show Not Created and omit the row from receivable sums. |
+| No charge | Roster row exists without selected-month charge | Show Chưa đóng (Unpaid) on the roster and omit the row from receivable sums. |
 | Request scope | Coach requests a class, group or student outside assignments | Reject at the server without returning the protected data. |
 | Import row | Unknown class, invalid reference, ambiguous match | Report sheet and row, explain the issue, and hold unresolved data for review. |
 
@@ -859,24 +871,24 @@ Preserve historical tuition when a student changes group or withdraws. Retain th
 | Student | Contact phone | Text | Required for the operational roster. Preserve a leading zero. Family members may share it. |
 | Coach account | Username, role, credential hash | Text / enumerated role | Username is unique under the app’s account matching rule. Never display a stored hash. |
 | Coach assignment | Class, group, coach | References | Referenced group must belong to the selected class. A duplicate assignment must not create duplicate roster rows. |
-| Class | Program, monthly rate, timetable | Text / whole VND | Initial rates are 800,000 and 1,000,000 VND. Unknown schedules are recorded as pending confirmation. |
+| Class | Program, monthly rate, timetable | Text / whole VND | Standard fees are VND 500,000 and VND 800,000. Default capacities are 40 and 15. Unknown schedules are recorded as pending confirmation. |
 | Training group | Class, group label | Reference / text | Label is interpreted within its class. Only recreational classes use groups. |
 | Enrollment | Student, class, current group, status | References / status | One active relationship per student and class. Withdrawals retain related charges. |
 | Monthly charge | Billing month, amount due, received to date | Month / whole VND | Unique student–class–month. Zero ≤ received ≤ amount due. |
-| Monthly charge | Receipt date, method and note | Date / text | Receipt date is separate from billing month. Optional values must not override charge identity. |
+| Monthly charge | Receipt date, method and note | Date / text | Receipt date is separate from billing month. An unrecorded date or method is left blank. |
 | Roster projection | Placement, assigned coaches, selected-month status | Derived row | One row per eligible enrollment. Multiple assigned coaches are displayed in the same row. |
 
 Tuition State and Balance Examples
 
 | Condition | Example Inputs | Display Status | Outstanding |
 | --- | --- | --- | --- |
-| No charge | No record for student, class and month | Not Created | Excluded |
-| Positive charge, zero received | 800,000 due and 0 received | Unpaid | 800,000 VND |
-| Partial receipt | 800,000 due and 300,000 received | Partially Paid | 500,000 VND |
-| Full receipt | 800,000 due and 800,000 received | Paid | 0 VND |
+| No charge | No record for student, class and month | Unpaid | Excluded |
+| Positive charge, zero received | 500,000 due and 0 received | Unpaid | 500,000 VND |
+| Partial receipt | 500,000 due and 300,000 received | Partially Paid | 200,000 VND |
+| Full receipt | 500,000 due and 500,000 received | Paid | 0 VND |
 | Zero fee | 0 due and 0 received | Paid | 0 VND |
 
-The roster is anchored to authorized enrollments and can display an enrollment with no charge for the selected month. The Admin summary is anchored to posted monthly charges and sums only records matching its billing-month and optional class filters.
+The roster is anchored to authorized enrollments and can display an enrollment with no charge for the selected month. The Admin summary is anchored to posted monthly charges and sums only records matching its billing month, data scope, class, status and search filters. The annual report groups actual receipts by recorded receipt date.
 
 ### 6.5. Worked Monthly Tuition Example
 
@@ -884,12 +896,12 @@ The sample below illustrates billing-month accounting. The receipt in January be
 
 | Student | Class Type | Billing Month | Amount Due | Received | Balance |
 | --- | --- | --- | --- | --- | --- |
-| EX-01 | Recreational | December | 800,000 | 800,000 | 0 |
-| EX-02 | Recreational | December | 800,000 | 300,000 | 500,000 |
-| EX-03 | Talent | December | 1,000,000 | 0 | 1,000,000 |
-| Total | All | December | 2,600,000 | 1,100,000 | 1,500,000 |
+| EX-01 | Recreational | December | 500,000 | 500,000 | 0 |
+| EX-02 | Recreational | December | 500,000 | 300,000 | 200,000 |
+| EX-03 | Talent | December | 800,000 | 0 | 800,000 |
+| Total | All | December | 1,800,000 | 800,000 | 1,000,000 |
 
-From this set, December has one paid, one partially paid and one unpaid charge. A fourth student with no December charge remains visible as Not Created on an authorized roster and does not add to these totals.
+From this set, December has one paid, one partially paid and one unpaid charge. A fourth student with no December charge remains visible as Chưa đóng (Unpaid) on an authorized roster and does not add to these totals.
 
 ## 7. Requirements Traceability Matrix
 
@@ -906,6 +918,7 @@ From this set, December has one paid, one partially paid and one unpaid charge. 
 | FR-09 | Summarize fees by month | Review collections | AT-03 | Pending |
 | FR-10 | Reconcile Excel cutover | Transfer live records | AT-04 | Workbook and reconciliation pending |
 | FR-18 | Record and review attendance | Session results and group history | AT-07, VT-25 | Automated permission and save checks passed |
+| FR-19 | View the Coach Today page | Daily classes, attendance and tuition | AT-08, VT-26 | Automated scope and billing-month checks passed |
 | NFR-01 | Response time target | Usable staff workflow | AT-05 | Pending |
 | NFR-02 | Server-side authorization | Protect records | AT-01, AT-05 | Pending |
 | NFR-03 | Encrypted access and credentials | Protect data in transit | AT-05 | Pending |
@@ -933,7 +946,7 @@ From this set, December has one paid, one partially paid and one unpaid charge. 
 
 ## 8. Acceptance Criteria
 
-The current build uses Supabase PostgreSQL when configured. The 23 automated application tests passed on isolated JSON data. A separate Supabase transaction verified attendance persistence and was rolled back. The center manager reviews the final workbook reconciliation and operational acceptance.
+The current build uses Supabase PostgreSQL when configured. The 26 automated application tests passed on isolated JSON data. A separate Supabase transaction verified attendance persistence and was rolled back. The center manager reviews the final workbook reconciliation and operational acceptance.
 
 **AT-01 — Staff access**
 
@@ -962,6 +975,10 @@ Add a group and a later billing month without a schema change. Review migrations
 **AT-07 — Session attendance**
 
 Have a coach save an assigned roster for one date and verify that Admin can see the results for the same class and date. Confirm that Admin submissions and a coach submission for another group are rejected. Transfer a student, then verify that the earlier attendance retains its original group.
+
+**AT-08 — Coach Today page and logout confirmation**
+
+Verify that the coach sees scheduled classes and scoped attendance and tuition counts. Open the linked roster for the same billing month. Cancel sign-out, then repeat and confirm sign-out.
 
 ### 8.1. Detailed Verification Catalog
 
@@ -1065,7 +1082,7 @@ Trace. FR-06, FR-07
 
 Action. View an enrolled student with a December charge and no January charge. Change the month filter.
 
-Expected Result. December shows its stored charge status. January displays Not Created.
+Expected Result. December shows its stored charge status. January displays Chưa đóng (Unpaid). No January receivable is created.
 
 **VT-12 — Empty result and combined coach names**
 
@@ -1093,7 +1110,7 @@ Trace. FR-07
 
 Action. Create one recreational and one talent charge at the initial rates. Confirm that an administrative rate change does not rewrite an existing charge.
 
-Expected Result. Original charges retain 800,000 and 1,000,000 VND. A newly created applicable charge uses its configured rate.
+Expected Result. Existing charges retain their original stored amounts. A new applicable charge uses the current configured rate.
 
 **VT-15 — Payment status transitions**
 
@@ -1127,9 +1144,9 @@ Test Setup. Use a reconciliation fixture with a partial payment, a paid charge, 
 
 Trace. FR-09
 
-Action. Enter charges of 800,000, 800,000 and 1,000,000 VND with 800,000, 300,000 and 0 VND received.
+Action. Enter charges of 500,000, 500,000 and 800,000 VND with 500,000, 300,000 and 0 VND received.
 
-Expected Result. Amount due is 2,600,000 VND. Received is 1,100,000 VND. Outstanding is 1,500,000 VND.
+Expected Result. Amount due is VND 1,800,000. Received is VND 800,000. Outstanding is VND 1,000,000.
 
 **VT-19 — Class filter and empty periods**
 
@@ -1191,15 +1208,23 @@ Action. Save and correct an assigned student’s attendance, retry a stale edit,
 
 Expected result. One row per student and session, preserved group history, rejected stale and out-of-scope writes, and Admin read access.
 
+**VT-26 — Daily overview, receipt data and charge filters**
+
+Trace. FR-19, AT-08, FR-09.
+
+Action. Open Today as a coach with both assigned and unassigned students. Move an assigned receipt into the selected billing month and reopen the page. As Admin, filter the tuition list by status.
+
+Expected Result. Only assigned students are counted in the current month. Admin totals match the filtered charges. Missing receipt dates and methods remain blank.
+
 ### 8.2. Acceptance Evidence and Open Conditions
 
 The manager reviews the actual outputs from the controlled environment, the approved workbook reconciliation, and the final access setup. Record a pass, fail, or outstanding decision for each relevant test and requirement before approving the release.
 
 | Item | Current Baseline | Evidence Required |
 | --- | --- | --- |
-| PostgreSQL connection | Flask reads and writes configured Supabase data. Migration 20261214000300 adds the attendance group reference. | Verify the deployed connection and accepted sample operations. |
+| PostgreSQL connection | Flask reads and writes configured Supabase data. Migrations through 20261214000600 cover attendance groups, sample records, rates and capacities. | Verify the deployed connection and accepted sample operations. |
 | Attendance | Role-based attendance is implemented and covered by automated tests. | Obtain center acceptance on the final operational dataset. |
-| Live workbook | A confirmed operational workbook is the source for the changeover. | Provide the workbook, resolve exceptions and approve reconciliation before relying on live totals. |
+| Live workbook | The two weekday afternoon classes have 38 imported roster entries. Other rosters retain sample records. | Validate the outstanding workbook sources before center-wide reconciliation. |
 | Account readiness | Coach assignments are known. Availability of production user accounts is a deployment check. | Provision and test access with approved center credentials. |
 | Scheduling | The six class schedules are configured. | Confirm the published timetable with the center. |
 | Operational policy | Group age/skill thresholds, retention and the response-time target require center confirmation. | Record decisions before they are enforced or used for formal acceptance. |
@@ -1210,14 +1235,14 @@ The manager reviews the actual outputs from the controlled environment, the appr
 
 - Initial class configuration is specified in the schedule below.
 
-| Class | Schedule | Coach Assignment | Monthly Fee |
-| --- | --- | --- | --- |
-| Recreational T2–T4 | Monday and Wednesday, 17:30–19:00 | Small: Đại Dương. Large: Phước Mẫn. | 800,000 VND |
-| Recreational T3–T5 | Tuesday and Thursday, 17:30–19:00 | Small: Phước Mẫn. Medium: Đại Dương. Large: Nhật Hào. | 800,000 VND |
-| Recreational T7–CN (AM) | Saturday and Sunday, 07:30–09:00 | Small: Đại Dương. Large: Phúc Đạt. | 800,000 VND |
-| Recreational T7–CN (PM) | Saturday and Sunday, 17:30–19:00 | Small: Phương Nhi. Medium: Huy Phương. Large: Phúc Đạt and Minh Vương. | 800,000 VND |
-| Talent U13 | Tuesday, Thursday and Saturday, 19:00–20:30 | Đại Dương (whole class). | 1,000,000 VND |
-| Talent U15 | Monday, Wednesday and Friday, 19:00–20:30 | Phúc Đạt (whole class). | 1,000,000 VND |
+| Class | Schedule | Coach Assignment | Monthly Fee | Capacity |
+| --- | --- | --- | --- | --- |
+| Recreational T2–T4 | Monday and Wednesday, 17:30–19:00 | Small: Đại Dương. Large: Phước Mẫn. | 500,000 VND | 40 |
+| Recreational T3–T5 | Tuesday and Thursday, 17:30–19:00 | Small: Phước Mẫn. Medium: Đại Dương. Large: Nhật Hào. | 500,000 VND | 40 |
+| Recreational T7–CN (AM) | Saturday and Sunday, 07:30–09:00 | Small: Đại Dương. Large: Phúc Đạt. | 500,000 VND | 40 |
+| Recreational T7–CN (PM) | Saturday and Sunday, 17:30–19:00 | Small: Phương Nhi. Medium: Huy Phương. Large: Phúc Đạt and Minh Vương. | 500,000 VND | 40 |
+| Talent U13 | Tuesday, Thursday and Saturday, 19:00–20:30 | Đại Dương (whole class). | 800,000 VND | 15 |
+| Talent U15 | Monday, Wednesday and Friday, 19:00–20:30 | Phúc Đạt (whole class). | 800,000 VND | 15 |
 
 - Recreational groups are assigned by age and basketball skill. The center has not specified numerical age cutoffs or skill thresholds for Small, Medium, and Large.
 
@@ -1232,7 +1257,7 @@ The [diagrams.net file](Zone_Sport_Center_SRS_Diagrams.drawio) includes the curr
 | 1. Open | Coach signs in and selects a class, group and billing month. | Flask resolves the staff account and looks up current assignments. |
 | 2. Authorize | Browser submits the selected identifiers. | Flask verifies that the requested scope belongs to the coach. An unauthorized request stops here. |
 | 3. Read | The coach waits for the permitted roster. | PostgreSQL returns eligible enrollments and tuition status for the requested month. |
-| 4. Display | Roster shows student contacts, scope and the month selected. | Group coach names are combined into each row. A missing charge is shown as Not Created. |
+| 4. Display | Roster shows student contacts, scope and the month selected. | Group coach names are combined into each row. A missing charge is shown as Chưa đóng. |
 
 **Figure A-2. Tuition Charge and Receipt**
 
