@@ -151,7 +151,6 @@
           <th>Hồ sơ được tạo</th>
           <th>Phải thu theo kỳ</th>
           <th>Đã đóng cho kỳ</th>
-          <th>Thực thu theo ngày đóng</th>
         </tr>
       </thead>
       <tbody>
@@ -164,9 +163,6 @@
           </td>
           <td>{{ m.receivable|vi_money }}</td>
           <td>{{ m.collected_for_billing_month|vi_money }}</td>
-          <td class="fw-bold text-success fs-5">
-            {{ m.received|vi_money }}
-          </td>
         </tr>
         {% endfor %}
       </tbody>
